@@ -13,12 +13,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Decode Keystore
-        if: ${{ secrets.APP_KEYSTORE_B64 != '' }}
         env:
           HAS_KS: ${{ secrets.APP_KEYSTORE_B64 }}
         run: |
-          echo "$HAS_KS" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+          if [ -n "$HAS_KS" ]; then
+            echo "$HAS_KS" | tr -d "\n\r " | base64 -d > "$RUNNER_TEMP/release.keystore"
+            test -s "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+          fi
       - name: Build APK
         env:
           APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
