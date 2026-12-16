@@ -1,5 +1,4 @@
 package com.mitube.player;
-import android.os.Bundle;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -42,7 +41,7 @@ public class PlayerActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
             runOnUiThread(() -> {
-                if (finalUrl.isEmpty()) { txtStatus.setText("Error al cargar enlace"); return; }
+                if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error al cargar enlace"); return; }
                 PlaybackService.sharedPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(finalUrl)));
                 PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
