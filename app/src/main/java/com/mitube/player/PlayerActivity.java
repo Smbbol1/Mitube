@@ -1,4 +1,8 @@
 package com.mitube.player;
+import android.content.ComponentName;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -24,7 +28,8 @@ public class PlayerActivity extends AppCompatActivity {
         playerView = findViewById(R.id.playerView);
         txtStatus = findViewById(R.id.txtPlayerStatus);
         TextView txtTitle = findViewById(R.id.txtPlayerTitle);
-        String title = getIntent().getStringExtra("title");
+        final String mediaTitle = getIntent().getStringExtra("title") != null ? getIntent().getStringExtra("title") : "Mitube";
+        String title = mediaTitle;
         String url = getIntent().getStringExtra("url");
         boolean audioOnly = getIntent().getBooleanExtra("audio", false);
         txtTitle.setText(title != null ? title : "Reproduciendo");
@@ -44,7 +49,7 @@ public class PlayerActivity extends AppCompatActivity {
             String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error al cargar enlace"); return; }
-                PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(title != null ? title : "Mitube").setArtist("Mitube Player").build()).build());
+                PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(mediaTitle).setArtist("Mitube Player").build()).build());
                 PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
                 txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo");
