@@ -1,5 +1,5 @@
-import android.os.Bundle;
 package com.mitube.player;
+import android.os.Bundle;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.res.Configuration;
