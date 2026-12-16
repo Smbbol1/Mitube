@@ -10,7 +10,8 @@ android {
         versionName "1.0.0"
     }
     signingConfigs {
-        release {
+        debug { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release }
+        release { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
             def ks = file("release.keystore")
             if (ks.exists()) {
                 storeFile ks
@@ -20,8 +21,21 @@ android {
             }
         }
     }
+    signingConfigs {
+        debug { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release }
+        release { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
+            def ks=System.getenv("KEYSTORE_PATH")
+            if(ks){
+                storeFile file(ks)
+                storePassword System.getenv("APP_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("APP_KEY_ALIAS")
+                keyPassword System.getenv("APP_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
-        release {
+        debug { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release }
+        release { if(System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
