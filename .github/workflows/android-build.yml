@@ -13,7 +13,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Decode Keystore
-        if: ${{ env.HAS_KS != '' }}
+        if: ${{ secrets.APP_KEYSTORE_B64 != '' }}
         env:
           HAS_KS: ${{ secrets.APP_KEYSTORE_B64 }}
         run: |
