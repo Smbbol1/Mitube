@@ -71,27 +71,6 @@ public class PlayerActivity extends AppCompatActivity {
             Toast.makeText(this, "Se apagara en 30 min", Toast.LENGTH_SHORT).show();
         });
     }
-    private void setupButtons() {
-        findViewById(R.id.btnBgAudio).setOnClickListener(v -> {
-            bgAudioMode = !bgAudioMode;
-            PlaybackService.setVideoTrackEnabled(!bgAudioMode);
-            playerView.setPlayer(bgAudioMode ? null : PlaybackService.sharedPlayer);
-            txtStatus.setText(bgAudioMode ? "Modo Audio (GPU Apagada)" : "Video Activo");
-        });
-        findViewById(R.id.btnPip).setOnClickListener(v -> enterPip());
-        Button bSpd = findViewById(R.id.btnSpeed);
-        bSpd.setOnClickListener(v -> {
-            speed = speed >= 2.0f ? 1.0f : speed + 0.25f;
-            if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.setPlaybackParameters(new PlaybackParameters(speed));
-            bSpd.setText("Velocidad " + speed + "x");
-        });
-        findViewById(R.id.btnSleep).setOnClickListener(v -> {
-            if (sleepTask != null) handler.removeCallbacks(sleepTask);
-            sleepTask = () -> { if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause(); };
-            handler.postDelayed(sleepTask, 30 * 60 * 1000L);
-            Toast.makeText(this, "Se apagara en 30 min", Toast.LENGTH_SHORT).show();
-        });
-    }
     private void enterPip() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build());
     }
