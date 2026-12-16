@@ -1,6 +1,88 @@
-<?xml version='1.0' encoding='utf-8'?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/rootGreenContainer" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_green_glow" android:padding="24dp">
-    <TextView android:id="@+id/tvGlowBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentTop="true" android:layout_centerHorizontal="true" android:layout_marginTop="16dp" android:background="@drawable/bg_badge_pill" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="@string/status_glow_active" android:textColor="@color/white_pure" android:textSize="12sp" android:textStyle="bold" />
-    <TextView android:id="@+id/tvHolaCenter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:text="@string/greeting_text" android:textColor="@color/white_pure" android:textSize="68sp" android:textStyle="bold" android:shadowColor="#80FFFFFF" android:shadowDx="0" android:shadowDy="0" android:shadowRadius="24" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/btnToggleGlow" android:layout_width="wrap_content" android:layout_height="52dp" android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" android:layout_marginBottom="20dp" android:text="@string/btn_toggle_glow" android:textColor="@color/green_deep" android:textAllCaps="false" android:backgroundTint="@color/white_pure" />
-</RelativeLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#000000">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:background="#B71C1C"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="10dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mitube"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="19sp"/>
+        <EditText
+            android:id="@+id/edtSearch"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="8dp"
+            android:background="#26000000"
+            android:hint="Buscar o pegar enlace..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#DDDDDD"
+            android:paddingHorizontal="10dp"
+            android:singleLine="true"
+            android:imeOptions="actionSearch"
+            android:textSize="14sp"/>
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:text="⚙"
+            android:textColor="#FFFFFF"
+            android:background="@android:color/transparent"/>
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:background="#121212"
+        android:orientation="horizontal">
+        <Button android:id="@+id/tabYt" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Online" android:textSize="11sp" android:textColor="#FFFFFF" android:background="@android:color/transparent"/>
+        <Button android:id="@+id/tabVid" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Videos" android:textSize="11sp" android:textColor="#B0B0B0" android:background="@android:color/transparent"/>
+        <Button android:id="@+id/tabMus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Musica" android:textSize="11sp" android:textColor="#B0B0B0" android:background="@android:color/transparent"/>
+        <Button android:id="@+id/tabFav" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Listas" android:textSize="11sp" android:textColor="#B0B0B0" android:background="@android:color/transparent"/>
+    </LinearLayout>
+    <ProgressBar
+        android:id="@+id/progressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:indeterminate="true"
+        android:visibility="gone"/>
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerMedia"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
+    <LinearLayout
+        android:id="@+id/miniPlayerBar"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="#181818"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/txtMiniTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#FFFFFF"
+            android:maxLines="1"
+            android:ellipsize="end"/>
+        <Button
+            android:id="@+id/btnMiniPlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Pausa/Play"
+            android:textColor="#FF1744"
+            android:background="@android:color/transparent"/>
+    </LinearLayout>
+</LinearLayout>

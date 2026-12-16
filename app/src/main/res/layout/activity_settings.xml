@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:padding="16dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ajustes de Bateria y Reproduccion" android:textColor="#FF1744" android:textStyle="bold" android:textSize="17sp" android:layout_marginBottom="12dp"/>
+        <Switch android:id="@+id/swAudioFocus" android:layout_width="match_parent" android:layout_height="48dp" android:text="Foco de audio exclusivo (pausa otras apps)" android:textColor="#FFFFFF"/>
+        <Switch android:id="@+id/swAutoBg" android:layout_width="match_parent" android:layout_height="48dp" android:text="Seguir en segundo plano al salir o apagar pantalla" android:textColor="#FFFFFF"/>
+        <Switch android:id="@+id/swThumbs" android:layout_width="match_parent" android:layout_height="48dp" android:text="Cargar miniaturas (apagar ahorra RAM y datos)" android:textColor="#FFFFFF"/>
+        <Switch android:id="@+id/swDataSaver" android:layout_width="match_parent" android:layout_height="48dp" android:text="Ahorro extremo en datos moviles (baja calidad)" android:textColor="#FFFFFF"/>
+        <Switch android:id="@+id/swConfirmExit" android:layout_width="match_parent" android:layout_height="48dp" android:text="Confirmar presionando atras dos veces para salir" android:textColor="#FFFFFF"/>
+        <Button android:id="@+id/btnClearCache" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Limpiar Cache y Liberar RAM"/>
+    </LinearLayout>
+</ScrollView>

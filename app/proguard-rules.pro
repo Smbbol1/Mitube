@@ -1,0 +1,2 @@
+-keep class com.mitube.player.** { *; }
+-dontwarn org.checkerframework.**
