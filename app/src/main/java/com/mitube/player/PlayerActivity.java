@@ -30,6 +30,7 @@ public class PlayerActivity extends AppCompatActivity {
         txtTitle.setText(title != null ? title : "Reproduciendo");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 99);
         androidx.core.content.ContextCompat.startForegroundService(this, new Intent(this, PlaybackService.class));
+        new MediaController.Builder(this, new SessionToken(this, new ComponentName(this, PlaybackService.class))).buildAsync();
         handler.postDelayed(() -> initPlayback(url, audioOnly), 250);
         setupButtons();
     }
@@ -43,7 +44,7 @@ public class PlayerActivity extends AppCompatActivity {
             String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error al cargar enlace"); return; }
-                PlaybackService.sharedPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(finalUrl)));
+                PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(title != null ? title : "Mitube").setArtist("Mitube Player").build()).build());
                 PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
                 txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo");

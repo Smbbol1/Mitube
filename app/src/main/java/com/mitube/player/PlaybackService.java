@@ -16,16 +16,9 @@ public class PlaybackService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CH_ID, "Reproduccion Mitube", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CH_ID, "Controles Mitube", NotificationManager.IMPORTANCE_LOW);
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
         }
-        Notification n = new NotificationCompat.Builder(this, CH_ID)
-            .setContentTitle("Mitube")
-            .setContentText("Reproduccion en segundo plano activa")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setOngoing(true)
-            .build();
-        startForeground(101, n);
         trackSelector = new DefaultTrackSelector(this);
         DefaultLoadControl lc = new DefaultLoadControl.Builder().setBufferDurationsMs(15000, 30000, 1500, 3000).build();
         AudioAttributes attrs = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
@@ -33,7 +26,15 @@ public class PlaybackService extends MediaSessionService {
         sharedPlayer.setAudioAttributes(attrs, AppConfig.audioFocus(this));
         sharedPlayer.setHandleAudioBecomingNoisy(true);
         sharedPlayer.setWakeMode(C.WAKE_MODE_NETWORK);
-        mediaSession = new MediaSession.Builder(this, sharedPlayer).build();
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, PlayerActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        mediaSession = new MediaSession.Builder(this, sharedPlayer).setSessionActivity(pi).build();
+        Notification n = new NotificationCompat.Builder(this, CH_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentIntent(pi)
+            .setStyle(new MediaStyleNotificationHelper.MediaStyle(mediaSession).setShowActionsInCompactView(0, 1, 2))
+            .setOngoing(true)
+            .build();
+        startForeground(101, n);
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         super.onStartCommand(intent, flags, startId);
