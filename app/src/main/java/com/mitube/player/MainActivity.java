@@ -19,7 +19,7 @@ public class MainActivity extends AppCompatActivity {
     private long lastBack = 0;
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Thread.setDefaultUncaughtExceptionHandler((t, e) -> { Intent i = new Intent(this, CrashActivity.class); i.putExtra("error", android.util.Log.getStackTraceString(e)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); startActivity(i); Process.killProcess(Process.myPid()); });
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> { Intent i = new Intent(this, CrashActivity.class); i.putExtra("error", android.util.Log.getStackTraceString(e)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); startActivity(i); android.os.Process.killProcess(android.os.Process.myPid()); });
         setContentView(R.layout.activity_main);
         progress = findViewById(R.id.progressBar);
         miniBar = findViewById(R.id.miniPlayerBar);
