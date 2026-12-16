@@ -101,4 +101,6 @@ public class MainActivity extends AppCompatActivity {
         }
         super.onBackPressed();
     }
+
+    @Override protected void onDestroy() { pool.shutdownNow(); super.onDestroy(); }
 }
