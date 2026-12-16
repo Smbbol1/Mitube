@@ -28,7 +28,8 @@ public class PlayerActivity extends AppCompatActivity {
         String url = getIntent().getStringExtra("url");
         boolean audioOnly = getIntent().getBooleanExtra("audio", false);
         txtTitle.setText(title != null ? title : "Reproduciendo");
-        startService(new Intent(this, PlaybackService.class));
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 99);
+        androidx.core.content.ContextCompat.startForegroundService(this, new Intent(this, PlaybackService.class));
         handler.postDelayed(() -> initPlayback(url, audioOnly), 250);
         setupButtons();
     }
@@ -85,7 +86,7 @@ public class PlayerActivity extends AppCompatActivity {
         super.onStop();
         if (!isInPictureInPictureMode()) {
             playerView.setPlayer(null);
-            if (AppConfig.autoBg(this)) PlaybackService.setVideoTrackEnabled(false);
+            if (bgAudioMode || AppConfig.autoBg(this)) PlaybackService.setVideoTrackEnabled(false);
             else if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause();
         }
     }
