@@ -4,4 +4,5 @@
     <string name="crash_title">Error inesperado</string>
     <string name="crash_subtitle">Ocurrio un problema en la aplicacion</string>
     <string name="btn_copy_error">Copiar error</string>
+    <string name="btn_restart_app">Reiniciar aplicacion</string>
 </resources>
