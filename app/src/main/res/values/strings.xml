@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mitube</string>
+    <string name="crash_title">Error inesperado</string>
+    <string name="crash_subtitle">Ocurrio un problema en la aplicacion</string>
+    <string name="btn_copy_error">Copiar error</string>
 </resources>
