@@ -34,8 +34,6 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:host="youtube.com" />
-                <data android:host="https://youtube.com" />
-                <data android:host="https://youtube.com" />
                 <data android:host="youtu.be" />
             </intent-filter>
             <intent-filter>
@@ -66,5 +64,6 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+            <activity android:name=".CrashActivity" android:exported="false" />
     </application>
 </manifest>
