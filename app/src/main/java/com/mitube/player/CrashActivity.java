@@ -9,9 +9,9 @@ public class CrashActivity extends Activity {
         setContentView(R.layout.activity_crash);
         String err = getIntent().getStringExtra("error");
         if (err == null) err = "Error desconocido";
-        ((TextView) findViewById(R.id.tvErrorDetail)).setText(err);
+        ((TextView) findViewById(R.id.tvCrashLog)).setText(err);
         final String copyText = err;
-        findViewById(R.id.btnCopyError).setOnClickListener(v -> {
+        findViewById(R.id.btnCopyCrash).setOnClickListener(v -> {
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("error", copyText));
             Toast.makeText(this, "Copiado", Toast.LENGTH_SHORT).show();
         });
