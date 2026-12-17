@@ -12,8 +12,6 @@ public class PlaybackService extends MediaSessionService {
     public static ExoPlayer sharedPlayer;
     public static androidx.media3.datasource.DefaultHttpDataSource.Factory httpFactory;
     public static void applyDynamicUserAgent(String ua) { if (httpFactory != null && ua != null && !ua.isEmpty()) httpFactory.setUserAgent(ua); }
-    public static androidx.media3.datasource.DefaultHttpDataSource.Factory httpFactory;
-    public static void applyDynamicUserAgent(String ua) { if (httpFactory != null && ua != null && !ua.isEmpty()) httpFactory.setUserAgent(ua); }
     public static DefaultTrackSelector trackSelector;
     private MediaSession mediaSession;
     private static final String CH_ID = "mitube_playback";

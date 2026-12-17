@@ -4,8 +4,6 @@ public class YoutubeResolver {
     public static volatile String lastError = "";
     public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
     public static volatile String lastClientUsed = "NONE";
-    public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-    public static volatile String lastClientUsed = "NONE";
     private static String postJson(String u, String body, String ua, String cid) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestMethod("POST"); c.setDoOutput(true);
