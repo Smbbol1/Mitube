@@ -46,7 +46,7 @@ public class PlayerActivity extends AppCompatActivity {
         PlaybackService.setVideoTrackEnabled(!audioOnly);
         txtStatus.setText(audioOnly ? "Modo Solo Audio (Ahorro Bateria)" : "Cargando flujo...");
         Executors.newSingleThreadExecutor().execute(() -> {
-            String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
+            String finalUrl = url; if (url.startsWith("yt://")) { String vid = url.substring(5); finalUrl = YoutubeResolver.resolveStream(vid, audioOnly, AppConfig.dataSaver(this)); if (finalUrl == null || finalUrl.isEmpty()) finalUrl = YoutubeResolver.resolveViaWebView(this, vid); }
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) { AppConfig.logError(this, "YOUTUBE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null); txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError); return; }
                 final String t = getIntent().getStringExtra("title");
