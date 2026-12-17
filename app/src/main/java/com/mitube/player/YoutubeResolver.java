@@ -60,7 +60,7 @@ public class YoutubeResolver {
         String[][] clients = {{"ANDROID_VR", "1.60.19", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"}, {"IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}};
         for (String[] cl : clients) {
             try {
-                JSONObject client = new JSONObject().put("clientName", cl[0]).put("clientVersion", cl[1]).put("hl", "es");
+                JSONObject client = new JSONObject().put("clientName", cl[0]).put("clientVersion", cl[1]).put("androidSdkVersion", 32).put("hl", "es");
                 String body = new JSONObject().put("context", new JSONObject().put("client", client)).put("videoId", videoId).toString();
                 JSONObject root = new JSONObject(postJson("https://www."+"youtube.com"+"/youtubei/v1/player?prettyPrint=false", body, cl[2]));
                 JSONObject sd = root.optJSONObject("streamingData");
