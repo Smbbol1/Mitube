@@ -12,7 +12,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-        cache: 'gradle'
+          cache: 'gradle'
       - name: Decode Keystore
         env:
           HAS_KS: ${{ secrets.APP_KEYSTORE_B64 }}
