@@ -51,8 +51,10 @@ public class PlayerActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) { AppConfig.logError(this, "YOUTUBE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null); txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError); return; }
                 final String t = getIntent().getStringExtra("title");
-                PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(t != null && !t.isEmpty() ? t : "Mitube").setArtist("Mitube Player").build()).build());
-                PlaybackService.sharedPlayer.addListener(new Player.Listener() { @Override public void onPlayerError(PlaybackException err) { AppConfig.logError(PlayerActivity.this, "EXOPLAYER", err.getErrorCodeName() + ": " + err.getMessage(), err); txtStatus.setText("Error ExoPlayer (Toca para informe)"); } }); PlaybackService.sharedPlayer.prepare();
+                PlaybackService.applyDynamicUserAgent(YoutubeResolver.lastUserAgent);
+PlaybackService.applyDynamicUserAgent(YoutubeResolver.lastUserAgent);
+PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(t != null && !t.isEmpty() ? t : "Mitube").setArtist("Mitube Player").build()).build());
+                PlaybackService.sharedPlayer.addListener(new Player.Listener() { @Override public void onPlayerError(PlaybackException err) { AppConfig.logError(PlayerActivity.this, "EXOPLAYER", err.getErrorCodeName() + ": " + err.getMessage() + "\nCliente resuelto: " + YoutubeResolver.lastClientUsed + "\nUser-Agent activo: " + YoutubeResolver.lastUserAgent, err); txtStatus.setText("Error ExoPlayer (Toca para informe)"); } }); PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
                 txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo");
             });

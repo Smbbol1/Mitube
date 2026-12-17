@@ -2,6 +2,10 @@ package com.mitube.player;
 import org.json.*;import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.util.*;
 public class YoutubeResolver {
     public static volatile String lastError = "";
+    public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    public static volatile String lastClientUsed = "NONE";
+    public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    public static volatile String lastClientUsed = "NONE";
     private static String postJson(String u, String body, String ua, String cid) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestMethod("POST"); c.setDoOutput(true);
@@ -105,7 +109,7 @@ public class YoutubeResolver {
                     for (int k = fmts.length() - 1; k >= 0; k--) {
                         JSONObject f = fmts.optJSONObject(k);
                         if (f != null && f.optString("mimeType").startsWith("video/mp4")) {
-                            if (!f.optString("url").isEmpty()) return f.optString("url");
+                            if (!f.optString("url").isEmpty()) { lastUserAgent = c[3]; lastClientUsed = c[0]; return f.optString("url"); }
                             if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
                         }
                     }
@@ -114,7 +118,7 @@ public class YoutubeResolver {
                     for (int k = 0; k < af2.length(); k++) {
                         JSONObject f = af2.optJSONObject(k);
                         if (f != null && f.optString("mimeType").startsWith("audio/")) {
-                            if (!f.optString("url").isEmpty()) return f.optString("url");
+                            if (!f.optString("url").isEmpty()) { lastUserAgent = c[3]; lastClientUsed = c[0]; return f.optString("url"); }
                             if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
                         }
                     }
@@ -139,7 +143,7 @@ public class YoutubeResolver {
                 wv.setWebViewClient(new android.webkit.WebViewClient() {
                     @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest req) {
                         String u = req.getUrl().toString();
-                        if (u.contains("https://googlevideo.com") && found[0].isEmpty()) { found[0] = u.replaceAll("&range=[^&]*", ""); latch.countDown(); }
+                        if (u.contains("https://googlevideo.com") && found[0].isEmpty()) { found[0] = u.replaceAll("&range=[^&]*", ""); lastUserAgent = "Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"; lastClientUsed = "E:WEBVIEW_FALLBACK"; latch.countDown(); }
                         return super.shouldInterceptRequest(v, req);
                     }
                     @Override public void onReceivedError(android.webkit.WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError err) {
