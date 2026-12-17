@@ -93,7 +93,7 @@ public class YoutubeResolver {
         }
         String hls = sd.optString("hlsManifestUrl", "");
         if (!hls.isEmpty()) return hls;
-        JSONArray fmts = sd.optJSONArray("formats");
+        JSONArray af2 = sd.optJSONArray("adaptiveFormats"); if (af2 != null) { for (int i = 0; i < af2.length(); i++) { JSONObject f = af2.optJSONObject(i); if (f != null && f.optString("mimeType").startsWith("video/mp4") && !f.optString("url").isEmpty()) return f.getString("url"); } } JSONArray fmts = sd.optJSONArray("formats");
         if (fmts != null) {
             String fb = "";
             for (int i = 0; i < fmts.length(); i++) { JSONObject f = fmts.optJSONObject(i); if (f == null) continue; String u = f.optString("url", ""); if (!u.isEmpty()) { if (fb.isEmpty()) fb = u; if (dataSaver && f.optString("qualityLabel").contains("360")) return u; } }
@@ -126,7 +126,7 @@ public class YoutubeResolver {
     }
     private static String httpGet(String u) throws Exception {
         java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
-        c.setRequestProperty("User-Agent", "Mozilla/5.0");
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"); c.setRequestProperty("Accept", "application/json");
         c.setConnectTimeout(6000); c.setReadTimeout(6000);
         java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
         StringBuilder sb = new StringBuilder(); String l;
