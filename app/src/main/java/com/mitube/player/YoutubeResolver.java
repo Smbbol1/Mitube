@@ -37,7 +37,7 @@ public class YoutubeResolver {
                     String ch = readText(v.optJSONObject("ownerText"));
                     String dur = readText(v.optJSONObject("lengthText"));
                     String sub = (ch.isEmpty() ? "YouTube" : ch) + (dur.isEmpty() ? "" : " - " + dur);
-                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, "https://ytimg.com"+"/vi/"+id+"/hqdefault.jpg" + "/hqdefault.jpg", false, false));
+                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, "https://ytimg.com" + id + "/hqdefault.jpg", false, false));
                 }
             }
             Iterator<String> keys = o.keys();
