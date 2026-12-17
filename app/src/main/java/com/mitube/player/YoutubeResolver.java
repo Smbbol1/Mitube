@@ -6,7 +6,7 @@ public class YoutubeResolver {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestMethod("POST"); c.setDoOutput(true);
         c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        c.setRequestProperty("User-Agent", ua);
+        c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Origin", "https://youtube.com"); c.setRequestProperty("X-YouTube-Client-Name", "1");
         c.setConnectTimeout(8000); c.setReadTimeout(8000);
         try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }
         InputStream is = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
@@ -19,7 +19,7 @@ public class YoutubeResolver {
         List<MediaItemModel> out = new ArrayList<>(); lastError = "";
         try {
             String q = (query == null || query.trim().isEmpty()) ? "musica tendencias" : query.trim();
-            String body = new JSONObject().put("context", new JSONObject().put("client", new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20250101.00.00").put("hl", "es"))).put("query", q).toString();
+            String body = new JSONObject().put("context", new JSONObject().put("client", new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20261201.01.00").put("hl", "es"))).put("query", q).toString();
             String raw = postJson("https://youtube.com"+"/youtubei/v1/search?prettyPrint=false", body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
             findVideos(new JSONObject(raw), out, new HashSet<>());
             if (out.isEmpty()) lastError = "Sin resultados para: " + q;
@@ -37,7 +37,7 @@ public class YoutubeResolver {
                     String ch = readText(v.optJSONObject("ownerText"));
                     String dur = readText(v.optJSONObject("lengthText"));
                     String sub = (ch.isEmpty() ? "YouTube" : ch) + (dur.isEmpty() ? "" : " - " + dur);
-                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, new android.net.Uri.Builder().scheme("https").authority("ytimg.com").appendPath("vi").appendPath(id).appendPath("hqdefault.jpg").build().toString(), false, false));
+                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, new android.net.Uri.Builder().scheme("https").authority("i."+"ytimg.com").appendPath("vi").appendPath(id).appendPath("hqdefault.jpg").build().toString(), false, false));
                 }
             }
             Iterator<String> keys = o.keys();
