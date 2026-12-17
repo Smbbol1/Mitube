@@ -104,6 +104,7 @@ public class YoutubeResolver {
         lastError = err.toString();
         return "";
     }
+    }
     public static String resolveViaWebView(android.content.Context ctx, String videoId) {
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         final String[] found = {""};
@@ -132,5 +133,4 @@ public class YoutubeResolver {
         try { latch.await(12, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {}
         return found[0];
     }
-    }
-}
+  }
