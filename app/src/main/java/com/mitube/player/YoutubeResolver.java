@@ -67,17 +67,6 @@ public class YoutubeResolver {
         } catch (Exception ignored) {}
         String api = "https://youtube.com";
         String[][] cls = {
-            {
-        StringBuilder err = new StringBuilder();
-        String vd = "";
-        try {
-            JSONObject vcl = new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260301.01.00");
-            JSONObject vres = new JSONObject(postJson("https://youtube.com", new JSONObject().put("context", new JSONObject().put("client", vcl)).toString(), "Mozilla/5.0"));
-            JSONObject rc = vres.optJSONObject("responseContext");
-            if (rc != null) vd = rc.optString("visitorData", "");
-        } catch (Exception ignored) {}
-        String api = "https://youtube.com";
-        String[][] cls = {
             {"A:ANDROID_VR", "ANDROID_VR", "1.71.26", "com.google.android.apps.youtube.vr.oculus/1.71.26 (Linux; U; Android 14; eureka-user Build/UP1A.231005.007.A1) gzip"},
             {"B:TESTSUITE", "ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11; GB) gzip"},
             {"C:IOS", "IOS", "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)"},
@@ -112,44 +101,6 @@ public class YoutubeResolver {
                 }
                 err.append(c[0]).append(":no_url;");
             } catch (Exception e) { err.append(c[0]).append(":").append(e.getClass().getSimpleName()).append(";"); }
-        }
-        lastError = err.toString();
-        return "";
-    }
-            {"B:TESTSUITE", "ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11; GB) gzip"},
-            {"C:IOS", "IOS", "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)"},
-            {"D:TV_EMBED", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
-        };
-        for (String[] c : cls) {
-            try {
-                JSONObject cl = new JSONObject().put("clientName", c[1]).put("clientVersion", c[2]).put("hl", "es").put("gl", "BO");
-                if (!vd.isEmpty()) cl.put("visitorData", vd);
-                if (c[1].equals("ANDROID_VR")) cl.put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "14").put("androidSdkVersion", 34);
-                else if (c[1].equals("ANDROID_TESTSUITE")) cl.put("androidSdkVersion", 30);
-                JSONObject ctx = new JSONObject().put("client", cl);
-                if (c[1].contains("EMBEDDED")) ctx.put("thirdParty", new JSONObject().put("embedUrl", "https://youtube.com"));
-                JSONObject body = new JSONObject().put("context", ctx).put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true);
-                JSONObject root = new JSONObject(postJson(api, body.toString(), c[3]));
-                JSONObject ps = root.optJSONObject("playabilityStatus");
-                if (ps != null && !"OK".equals(ps.optString("status"))) { err.append(c[0]).append("=").append(ps.optString("status")).append(";"); continue; }
-                JSONObject sd = root.optJSONObject("streamingData");
-                if (sd != null) {
-                    if (!audioOnly) {
-                        JSONArray fmts = sd.optJSONArray("formats");
-                        if (fmts != null) for (int k = fmts.length() - 1; k >= 0; k--) {
-                            JSONObject f = fmts.optJSONObject(k);
-                            if (f != null && f.optString("mimeType").startsWith("video/mp4") && !f.optString("url").isEmpty()) return f.optString("url");
-                        }
-                    }
-                    JSONArray af2 = sd.optJSONArray("adaptiveFormats");
-                    if (af2 != null) for (int k = 0; k < af2.length(); k++) {
-                        JSONObject f = af2.optJSONObject(k);
-                        if (f != null && f.optString("mimeType").startsWith("audio/") && !f.optString("url").isEmpty()) return f.optString("url");
-                    }
-                }
-                err.append(c[0]).append(":no_url;");
-            } catch (Exception e) { err.append(c[0]).append(":").append(e.getClass().getSimpleName()).append(";"); }
-        }
         lastError = err.toString();
         return "";
     }
@@ -157,7 +108,7 @@ public class YoutubeResolver {
         final String[] found = {""};
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
-                android.webkit.WebView wv = new android.webkit.WebView(ctx.getApplicationContext());
+                android.webkit.WebView wv = new android.webkit.WebView((android.content.Context)Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null));
                 wv.getSettings().setJavaScriptEnabled(true);
                 wv.getSettings().setDomStorageEnabled(true);
                 wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
