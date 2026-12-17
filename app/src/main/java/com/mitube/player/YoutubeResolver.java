@@ -56,7 +56,55 @@ public class YoutubeResolver {
         for (int i = 0; i < runs.length(); i++) sb.append(runs.optJSONObject(i).optString("text", ""));
         return sb.toString();
     }
-    public static String resolveStream(String videoId, boolean audioOnly, boolean dataSaver) { StringBuilder err = new StringBuilder(); String api = "https://"+"www.youtube.com"+"/youtubei/v1/player?prettyPrint=false"; String[][] cls = {{"A:ANDROID_VR","ANDROID_VR","1.65.10","com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"},{"B:IOS","IOS","19.45.4","com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1 like Mac OS X)"},{"C:TV_EMBED","TVHTML5_SIMPLY_EMBEDDED_PLAYER","2.0","Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}}; for (String[] c : cls) { try { JSONObject cl = new JSONObject().put("clientName", c[1]).put("clientVersion", c[2]).put("hl", "es").put("gl", "BO"); if (c[1].equals("ANDROID_VR")) cl.put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "12L"); JSONObject ctx = new JSONObject().put("client", cl); if (c[1].contains("EMBEDDED")) ctx.put("thirdParty", new JSONObject().put("embedUrl", "https://"+"www.youtube.com"+"/")); JSONObject body = new JSONObject().put("context", ctx).put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true); JSONObject root = new JSONObject(postJson(api, body.toString(), c[3])); JSONObject ps = root.optJSONObject("playabilityStatus"); if (ps != null && !"OK".equals(ps.optString("status"))) { err.append(c[0]).append("=").append(ps.optString("status")).append(";"); continue; } JSONObject sd = root.optJSONObject("streamingData"); if (sd != null) { if (audioOnly) { JSONArray af = sd.optJSONArray("adaptiveFormats"); if (af != null) for (int i = af.length()-1; i >= 0; i--) { JSONObject f = af.optJSONObject(i); if (f != null && f.optString("mimeType").startsWith("audio/") && !f.optString("url").isEmpty()) return f.optString("url", ""); } } String hls = sd.optString("hlsManifestUrl", ""); if (!hls.isEmpty()) return hls; JSONArray af2 = sd.optJSONArray("adaptiveFormats"); if (af2 != null) for (int i = 0; i < af2.length(); i++) { JSONObject f = af2.optJSONObject(i); if (f != null && f.optString("mimeType").startsWith("video/mp4") && !f.optString("url").isEmpty()) return f.optString("url", ""); } JSONArray fmts = sd.optJSONArray("formats"); if (fmts != null && fmts.length() > 0 && !fmts.getJSONObject(0).optString("url").isEmpty()) return fmts.getJSONObject(0).optString("url", ""); } err.append(c[0]).append("=no_url;"); } catch (Exception e) { err.append(c[0]).append("=").append(e.getClass().getSimpleName()).append(";"); } } lastError = err.toString(); return ""; }     public static String resolveViaWebView(android.content.Context ctx, String videoId) {
+    public static String resolveStream(String videoId, boolean audioOnly, boolean dataSaver) {
+        StringBuilder err = new StringBuilder();
+        String vd = "";
+        try {
+            JSONObject vcl = new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260301.01.00");
+            JSONObject vres = new JSONObject(postJson("https://youtube.com", new JSONObject().put("context", new JSONObject().put("client", vcl)).toString(), "Mozilla/5.0"));
+            JSONObject rc = vres.optJSONObject("responseContext");
+            if (rc != null) vd = rc.optString("visitorData", "");
+        } catch (Exception ignored) {}
+        String api = "https://youtube.com";
+        String[][] cls = {
+            {"A:ANDROID_VR", "ANDROID_VR", "1.71.26", "com.google.android.apps.youtube.vr.oculus/1.71.26 (Linux; U; Android 14; eureka-user Build/UP1A.231005.007.A1) gzip"},
+            {"B:TESTSUITE", "ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11; GB) gzip"},
+            {"C:IOS", "IOS", "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)"},
+            {"D:TV_EMBED", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
+        };
+        for (String[] c : cls) {
+            try {
+                JSONObject cl = new JSONObject().put("clientName", c[1]).put("clientVersion", c[2]).put("hl", "es").put("gl", "BO");
+                if (!vd.isEmpty()) cl.put("visitorData", vd);
+                if (c[1].equals("ANDROID_VR")) cl.put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "14").put("androidSdkVersion", 34);
+                else if (c[1].equals("ANDROID_TESTSUITE")) cl.put("androidSdkVersion", 30);
+                JSONObject ctx = new JSONObject().put("client", cl);
+                if (c[1].contains("EMBEDDED")) ctx.put("thirdParty", new JSONObject().put("embedUrl", "https://youtube.com"));
+                JSONObject body = new JSONObject().put("context", ctx).put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true);
+                JSONObject root = new JSONObject(postJson(api, body.toString(), c[3]));
+                JSONObject ps = root.optJSONObject("playabilityStatus");
+                if (ps != null && !"OK".equals(ps.optString("status"))) { err.append(c[0]).append("=").append(ps.optString("status")).append(";"); continue; }
+                JSONObject sd = root.optJSONObject("streamingData");
+                if (sd != null) {
+                    if (!audioOnly) {
+                        JSONArray fmts = sd.optJSONArray("formats");
+                        if (fmts != null) for (int k = fmts.length() - 1; k >= 0; k--) {
+                            JSONObject f = fmts.optJSONObject(k);
+                            if (f != null && f.optString("mimeType").startsWith("video/mp4") && !f.optString("url").isEmpty()) return f.optString("url");
+                        }
+                    }
+                    JSONArray af2 = sd.optJSONArray("adaptiveFormats");
+                    if (af2 != null) for (int k = 0; k < af2.length(); k++) {
+                        JSONObject f = af2.optJSONObject(k);
+                        if (f != null && f.optString("mimeType").startsWith("audio/") && !f.optString("url").isEmpty()) return f.optString("url");
+                    }
+                }
+                err.append(c[0]).append(":no_url;");
+            } catch (Exception e) { err.append(c[0]).append(":").append(e.getClass().getSimpleName()).append(";"); }
+        }
+        lastError = err.toString();
+        return "";
+    }
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         final String[] found = {""};
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
