@@ -56,38 +56,4 @@ public class YoutubeResolver {
         for (int i = 0; i < runs.length(); i++) sb.append(runs.optJSONObject(i).optString("text", ""));
         return sb.toString();
     }
-    public static String resolveStream(String videoId, boolean audioOnly, boolean dataSaver) {
-        String[][] clients = {{"ANDROID_VR", "1.60.19", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"}, {"IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}};
-        for (String[] cl : clients) {
-            try {
-                JSONObject client = new JSONObject().put("clientName", cl[0]).put("androidSdkVersion", 32).put("clientVersion", cl[1]).put("androidSdkVersion", 32).put("androidSdkVersion", 32).put("hl", "es");
-                String body = new JSONObject().put("context", new JSONObject().put("client", client)).put("videoId", videoId).toString();
-                JSONObject root = new JSONObject(postJson("https://www."+"youtube.com"+"/youtubei/v1/player?prettyPrint=false", body, cl[2]));
-                JSONObject sd = root.optJSONObject("streamingData");
-                if (sd == null) continue;
-                if (audioOnly) {
-                    JSONArray af = sd.optJSONArray("adaptiveFormats");
-                    if (af != null) for (int i = 0; i < af.length(); i++) {
-                        JSONObject f = af.getJSONObject(i);
-                        if (f.optString("mimeType").startsWith("audio/") && !f.optString("url").isEmpty()) return f.getString("url");
-                    }
-                }
-                String hls = sd.optString("hlsManifestUrl", "");
-                if (!hls.isEmpty()) return hls;
-                JSONArray fmts = sd.optJSONArray("formats");
-                if (fmts != null) {
-                    String fb = "";
-                    for (int i = 0; i < fmts.length(); i++) {
-                        JSONObject f = fmts.getJSONObject(i);
-                        String u = f.optString("url", "");
-                        if (u.isEmpty()) continue;
-                        fb = u;
-                        if (dataSaver && f.optString("qualityLabel").contains("360")) return u;
-                    }
-                    if (!fb.isEmpty()) return fb;
-                }
-            } catch (Exception ignored) {}
-        }
-        return "";
-    }
-}
+    public static String resolveStream(String videoId, boolean audioOnly, boolean dataSaver) { lastError = ""; try { JSONObject cl = new JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.65.10").put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "12L").put("androidSdkVersion", 32); JSONObject body = new JSONObject().put("context", new JSONObject().put("client", cl)).put("videoId", videoId); JSONObject root = new JSONObject(postJson("https://youtube.com", body.toString(), "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip")); JSONObject sd = root.optJSONObject("streamingData"); if (sd != null) { if (audioOnly) { JSONArray af = sd.optJSONArray("adaptiveFormats"); if (af != null) for (int i = af.length()-1; i >= 0; i--) { JSONObject f = af.optJSONObject(i); if (f != null && f.optString("mimeType").startsWith("audio/") && !f.optString("url").isEmpty()) return f.getString("url"); } } JSONArray fmts = sd.optJSONArray("formats"); if (fmts != null && fmts.length() > 0) return fmts.getJSONObject(0).optString("url", ""); } } catch (Exception e) { lastError = e.getMessage(); } return ""; } }
