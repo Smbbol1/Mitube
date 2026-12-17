@@ -62,14 +62,14 @@ public class MainActivity extends AppCompatActivity {
         progress.setVisibility(View.VISIBLE);
         pool.execute(() -> {
             List<MediaItemModel> res = YoutubeResolver.search(q);
-            runOnUiThread(() -> { progress.setVisibility(View.GONE); adapter.submit(res); });
+            runOnUiThread(() -> { progress.setVisibility(View.GONE); adapter.submit(res); if (res.isEmpty() && !YoutubeResolver.lastError.isEmpty()) Toast.makeText(this, YoutubeResolver.lastError, Toast.LENGTH_LONG).show(); });
         });
     }
     private void loadLocal(boolean audioOnly) {
         progress.setVisibility(View.VISIBLE);
         pool.execute(() -> {
             List<MediaItemModel> res = LocalRepository.scanLocal(this, audioOnly);
-            runOnUiThread(() -> { progress.setVisibility(View.GONE); adapter.submit(res); });
+            runOnUiThread(() -> { progress.setVisibility(View.GONE); adapter.submit(res); if (res.isEmpty() && !YoutubeResolver.lastError.isEmpty()) Toast.makeText(this, YoutubeResolver.lastError, Toast.LENGTH_LONG).show(); });
         });
     }
     private void openPlayer(MediaItemModel m) {
@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
     }
     private void handleIncomingIntent(Intent i) {
         if (i != null && i.getDataString() != null) openPlayer(new MediaItemModel("ext", i.getDataString(), "Externo", i.getDataString(), "", false, false));
-        else loadLocal(true);
+        else searchOnline("");
     }
     private void requestMediaPerms() {
         List<String> p = new ArrayList<>();
