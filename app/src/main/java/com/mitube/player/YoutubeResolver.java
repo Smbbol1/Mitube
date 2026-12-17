@@ -20,7 +20,7 @@ public class YoutubeResolver {
         try {
             String q = (query == null || query.trim().isEmpty()) ? "musica tendencias" : query.trim();
             String body = new JSONObject().put("context", new JSONObject().put("client", new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20250101.00.00").put("hl", "es"))).put("query", q).toString();
-            String raw = postJson("https://youtube.com", body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+            String raw = postJson("https://youtube.com"+"/youtubei/v1/search?prettyPrint=false", body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
             findVideos(new JSONObject(raw), out, new HashSet<>());
             if (out.isEmpty()) lastError = "Sin resultados para: " + q;
         } catch (Exception e) { lastError = "Error red: " + e.getMessage(); }
@@ -37,7 +37,7 @@ public class YoutubeResolver {
                     String ch = readText(v.optJSONObject("ownerText"));
                     String dur = readText(v.optJSONObject("lengthText"));
                     String sub = (ch.isEmpty() ? "YouTube" : ch) + (dur.isEmpty() ? "" : " - " + dur);
-                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, "https://ytimg.com" + id + "/hqdefault.jpg", false, false));
+                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, "https://ytimg.com"+"/vi/"+id+"/hqdefault.jpg" + "/hqdefault.jpg", false, false));
                 }
             }
             Iterator<String> keys = o.keys();
@@ -62,7 +62,7 @@ public class YoutubeResolver {
             try {
                 JSONObject client = new JSONObject().put("clientName", cl[0]).put("clientVersion", cl[1]).put("hl", "es");
                 String body = new JSONObject().put("context", new JSONObject().put("client", client)).put("videoId", videoId).toString();
-                JSONObject root = new JSONObject(postJson("https://youtube.com", body, cl[2]));
+                JSONObject root = new JSONObject(postJson("https://youtube.com"+"/youtubei/v1/player?prettyPrint=false", body, cl[2]));
                 JSONObject sd = root.optJSONObject("streamingData");
                 if (sd == null) continue;
                 if (audioOnly) {
