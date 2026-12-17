@@ -30,7 +30,7 @@ public class YoutubeResolver {
         if (node instanceof JSONObject) {
             JSONObject o = (JSONObject) node;
             if (o.has("videoRenderer")) {
-                JSONObject v = o.getJSONObject("videoRenderer");
+                JSONObject v = o.optJSONObject("videoRenderer");
                 String id = v.optString("videoId", "");
                 if (!id.isEmpty() && seen.add(id)) {
                     String title = readText(v.optJSONObject("title"));
