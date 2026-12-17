@@ -12,6 +12,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+        cache: 'gradle'
       - name: Decode Keystore
         env:
           HAS_KS: ${{ secrets.APP_KEYSTORE_B64 }}
@@ -28,8 +29,8 @@ jobs:
           APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ -n "$HAS_KS" ]; then ./gradlew assembleRelease --no-daemon; else ./gradlew assembleDebug --no-daemon; fi
       - uses: actions/upload-artifact@v4
         with:
           name: Mitube-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/**/*.apk
