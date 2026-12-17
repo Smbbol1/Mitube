@@ -13,8 +13,8 @@ public class SettingsActivity extends AppCompatActivity {
         bind(R.id.swConfirmExit, "confirm_exit", true);
         findViewById(R.id.btnClearCache).setOnClickListener(v -> {
             AppConfig.THUMB_CACHE.evictAll();
-            Toast.makeText(this, "Cache liberada", Toast.LENGTH_SHORT).show();
-        });
+            Toast.makeText(this, "Cache liberada (Manten pulsado para Auditor)", Toast.LENGTH_SHORT).show();
+        }); findViewById(R.id.btnClearCache).setOnLongClickListener(v -> { startActivity(new android.content.Intent(this, CrashActivity.class).putExtra("error", AppConfig.getAuditReport(this))); return true; });
     }
     private void bind(int id, String key, boolean def) {
         Switch sw = findViewById(id);

@@ -23,7 +23,7 @@ public class PlayerActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable sleepTask;
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
+        super.onCreate(b); AppConfig.initAuditor(this);
         setContentView(R.layout.activity_player);
         playerView = findViewById(R.id.playerView);
         txtStatus = findViewById(R.id.txtPlayerStatus);
@@ -37,7 +37,7 @@ public class PlayerActivity extends AppCompatActivity {
         androidx.core.content.ContextCompat.startForegroundService(this, new Intent(this, PlaybackService.class));
         new MediaController.Builder(this, new SessionToken(this, new ComponentName(this, PlaybackService.class))).buildAsync();
         handler.postDelayed(() -> initPlayback(url, audioOnly), 250);
-        setupButtons();
+        setupButtons(); txtStatus.setOnClickListener(v -> startActivity(new Intent(this, CrashActivity.class).putExtra("error", AppConfig.getAuditReport(this))));
     }
     private void initPlayback(String url, boolean audioOnly) {
         if (PlaybackService.sharedPlayer == null || url == null) return;
@@ -48,10 +48,10 @@ public class PlayerActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
             runOnUiThread(() -> {
-                if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error: " + YoutubeResolver.lastError); return; }
+                if (finalUrl == null || finalUrl.isEmpty()) { AppConfig.logError(this, "YOUTUBE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null); txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError); return; }
                 final String t = getIntent().getStringExtra("title");
                 PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(t != null && !t.isEmpty() ? t : "Mitube").setArtist("Mitube Player").build()).build());
-                PlaybackService.sharedPlayer.prepare();
+                PlaybackService.sharedPlayer.addListener(new Player.Listener() { @Override public void onPlayerError(PlaybackException err) { AppConfig.logError(PlayerActivity.this, "EXOPLAYER", err.getErrorCodeName() + ": " + err.getMessage(), err); txtStatus.setText("Error ExoPlayer (Toca para informe)"); } }); PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
                 txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo");
             });
