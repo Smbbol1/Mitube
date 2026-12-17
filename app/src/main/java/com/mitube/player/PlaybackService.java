@@ -22,7 +22,7 @@ public class PlaybackService extends MediaSessionService {
         trackSelector = new DefaultTrackSelector(this);
         DefaultLoadControl lc = new DefaultLoadControl.Builder().setBufferDurationsMs(15000, 30000, 1500, 3000).build();
         AudioAttributes attrs = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
-        sharedPlayer = new ExoPlayer.Builder(this).setTrackSelector(trackSelector).setLoadControl(lc).build();
+        sharedPlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip").setAllowCrossProtocolRedirects(true))).setTrackSelector(trackSelector).setLoadControl(lc).build();
         sharedPlayer.setAudioAttributes(attrs, AppConfig.audioFocus(this));
         sharedPlayer.setHandleAudioBecomingNoisy(true);
         sharedPlayer.setWakeMode(C.WAKE_MODE_NETWORK);

@@ -48,7 +48,7 @@ public class PlayerActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             String finalUrl = url.startsWith("yt://") ? YoutubeResolver.resolveStream(url.substring(5), audioOnly, AppConfig.dataSaver(this)) : url;
             runOnUiThread(() -> {
-                if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error al cargar enlace"); return; }
+                if (finalUrl == null || finalUrl.isEmpty()) { txtStatus.setText("Error: " + YoutubeResolver.lastError); return; }
                 final String t = getIntent().getStringExtra("title");
                 PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl)).setMediaMetadata(new MediaMetadata.Builder().setTitle(t != null && !t.isEmpty() ? t : "Mitube").setArtist("Mitube Player").build()).build());
                 PlaybackService.sharedPlayer.prepare();
