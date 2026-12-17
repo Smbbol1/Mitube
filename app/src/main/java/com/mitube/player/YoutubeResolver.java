@@ -4,6 +4,16 @@ public class YoutubeResolver {
     public static volatile String lastError = "";
     public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
     public static volatile String lastClientUsed = "NONE";
+    public static volatile String lastCookie = "";
+    public static volatile String lastReferer = "";
+    private static int checkStreamStatus(String u, String ua) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setRequestMethod("GET"); c.setRequestProperty("User-Agent", ua);
+            c.setRequestProperty("Range", "bytes=0-1"); c.setConnectTimeout(5000); c.setReadTimeout(5000);
+            int code = c.getResponseCode(); c.disconnect(); return code;
+        } catch (Exception e) { return -1; }
+    }
     private static String postJson(String u, String body, String ua, String cid) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestMethod("POST"); c.setDoOutput(true);
@@ -107,7 +117,7 @@ public class YoutubeResolver {
                     for (int k = fmts.length() - 1; k >= 0; k--) {
                         JSONObject f = fmts.optJSONObject(k);
                         if (f != null && f.optString("mimeType").startsWith("video/mp4")) {
-                            if (!f.optString("url").isEmpty()) { lastUserAgent = c[3]; lastClientUsed = c[0]; return f.optString("url"); }
+                            if (!f.optString("url").isEmpty()) { String cand = f.optString("url"); int st = checkStreamStatus(cand, c[3]); if (st == 200 || st == 206) { lastUserAgent = c[3]; lastClientUsed = c[0]; lastCookie = ""; lastReferer = ""; return cand; } err.append("• ").append(c[0]).append(" -> URL rechazada por CDN HTTP_").append(st).append("\n"); break; }
                             if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
                         }
                     }
@@ -116,7 +126,7 @@ public class YoutubeResolver {
                     for (int k = 0; k < af2.length(); k++) {
                         JSONObject f = af2.optJSONObject(k);
                         if (f != null && f.optString("mimeType").startsWith("audio/")) {
-                            if (!f.optString("url").isEmpty()) { lastUserAgent = c[3]; lastClientUsed = c[0]; return f.optString("url"); }
+                            if (!f.optString("url").isEmpty()) { String cand = f.optString("url"); int st = checkStreamStatus(cand, c[3]); if (st == 200 || st == 206) { lastUserAgent = c[3]; lastClientUsed = c[0]; lastCookie = ""; lastReferer = ""; return cand; } err.append("• ").append(c[0]).append(" -> URL rechazada por CDN HTTP_").append(st).append("\n"); break; }
                             if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
                         }
                     }
@@ -141,7 +151,7 @@ public class YoutubeResolver {
                 wv.setWebViewClient(new android.webkit.WebViewClient() {
                     @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest req) {
                         String u = req.getUrl().toString();
-                        if (u.contains("https://googlevideo.com") && found[0].isEmpty()) { found[0] = u.replaceAll("&range=[^&]*", ""); lastUserAgent = "Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"; lastClientUsed = "E:WEBVIEW_FALLBACK"; latch.countDown(); }
+                        if (u.contains("https://googlevideo.com") && found[0].isEmpty()) { found[0] = u.replaceAll("&range=[^&]*", ""); lastUserAgent = "Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"; lastClientUsed = "E:WEBVIEW_FALLBACK"; String ck = android.webkit.CookieManager.getInstance().getCookie(u); lastCookie = ck != null ? ck : ""; lastReferer = "https://youtube.com"; latch.countDown(); }
                         return super.shouldInterceptRequest(v, req);
                     }
                     @Override public void onReceivedError(android.webkit.WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError err) {

@@ -11,7 +11,7 @@ import androidx.media3.session.*;
 public class PlaybackService extends MediaSessionService {
     public static ExoPlayer sharedPlayer;
     public static androidx.media3.datasource.DefaultHttpDataSource.Factory httpFactory;
-    public static void applyDynamicUserAgent(String ua) { if (httpFactory != null && ua != null && !ua.isEmpty()) httpFactory.setUserAgent(ua); }
+    public static void applyDynamicUserAgent(String ua) { if (httpFactory != null) { if (ua != null && !ua.isEmpty()) httpFactory.setUserAgent(ua); java.util.Map<String,String> h = new java.util.HashMap<>(); if (!YoutubeResolver.lastCookie.isEmpty()) h.put("Cookie", YoutubeResolver.lastCookie); if (!YoutubeResolver.lastReferer.isEmpty()) { h.put("Referer", YoutubeResolver.lastReferer); h.put("Origin", "https://youtube.com"); } httpFactory.setDefaultRequestProperties(h); } }
     public static DefaultTrackSelector trackSelector;
     private MediaSession mediaSession;
     private static final String CH_ID = "mitube_playback";
