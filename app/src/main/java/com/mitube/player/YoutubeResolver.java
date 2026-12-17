@@ -6,7 +6,7 @@ public class YoutubeResolver {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestMethod("POST"); c.setDoOutput(true);
         c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Origin", "https://youtube.com"); c.setRequestProperty("X-YouTube-Client-Name", "1");
+        c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Origin", "https://www."+"youtube.com"); c.setRequestProperty("X-YouTube-Client-Name", "1");
         c.setConnectTimeout(8000); c.setReadTimeout(8000);
         try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }
         InputStream is = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
@@ -20,7 +20,7 @@ public class YoutubeResolver {
         try {
             String q = (query == null || query.trim().isEmpty()) ? "musica tendencias" : query.trim();
             String body = new JSONObject().put("context", new JSONObject().put("client", new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20261201.01.00").put("hl", "es"))).put("query", q).toString();
-            String raw = postJson("https://youtube.com"+"/youtubei/v1/search?prettyPrint=false", body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+            String raw = postJson("https://www."+"youtube.com"+"/youtubei/v1/search?prettyPrint=false", body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
             findVideos(new JSONObject(raw), out, new HashSet<>());
             if (out.isEmpty()) lastError = "Sin resultados para: " + q;
         } catch (Exception e) { lastError = "Error red: " + e.getMessage(); }
@@ -62,7 +62,7 @@ public class YoutubeResolver {
             try {
                 JSONObject client = new JSONObject().put("clientName", cl[0]).put("clientVersion", cl[1]).put("hl", "es");
                 String body = new JSONObject().put("context", new JSONObject().put("client", client)).put("videoId", videoId).toString();
-                JSONObject root = new JSONObject(postJson("https://youtube.com"+"/youtubei/v1/player?prettyPrint=false", body, cl[2]));
+                JSONObject root = new JSONObject(postJson("https://www."+"youtube.com"+"/youtubei/v1/player?prettyPrint=false", body, cl[2]));
                 JSONObject sd = root.optJSONObject("streamingData");
                 if (sd == null) continue;
                 if (audioOnly) {
