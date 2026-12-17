@@ -104,11 +104,12 @@ public class YoutubeResolver {
         lastError = err.toString();
         return "";
     }
+    public static String resolveViaWebView(android.content.Context ctx, String videoId) {
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         final String[] found = {""};
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
-                android.webkit.WebView wv = new android.webkit.WebView((android.content.Context)Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null));
+                android.webkit.WebView wv = new android.webkit.WebView(ctx.getApplicationContext());
                 wv.getSettings().setJavaScriptEnabled(true);
                 wv.getSettings().setDomStorageEnabled(true);
                 wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
@@ -130,5 +131,6 @@ public class YoutubeResolver {
         });
         try { latch.await(12, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {}
         return found[0];
+    }
     }
 }
