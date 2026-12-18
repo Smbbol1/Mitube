@@ -66,7 +66,7 @@ public class PlaybackService extends MediaSessionService {
         AudioAttributes attrs = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
         httpFactory = new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(YoutubeResolver.lastUserAgent).setAllowCrossProtocolRedirects(true);
         sharedPlayer = new ExoPlayer.Builder(this)
-                .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpFactory))
+                .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(new androidx.media3.datasource.DefaultDataSource.Factory(this, httpFactory)))
                 .setTrackSelector(trackSelector)
                 .setLoadControl(lc)
                 .build();
