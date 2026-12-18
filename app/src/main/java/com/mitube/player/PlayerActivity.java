@@ -38,10 +38,9 @@ public class PlayerActivity extends AppCompatActivity {
         txtStatus = findViewById(R.id.txtPlayerStatus);
         TextView txtTitle = findViewById(R.id.txtPlayerTitle);
         final String mediaTitle = getIntent().getStringExtra("title") != null ? getIntent().getStringExtra("title") : "Mitube";
-        String title = mediaTitle;
         String url = getIntent().getStringExtra("url");
         boolean audioOnly = getIntent().getBooleanExtra("audio", false);
-        txtTitle.setText(title != null ? title : "Reproduciendo");
+        txtTitle.setText(mediaTitle);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 99);
         }
@@ -57,21 +56,28 @@ public class PlayerActivity extends AppCompatActivity {
         playerView.setPlayer(PlaybackService.sharedPlayer);
         bgAudioMode = audioOnly;
         PlaybackService.setVideoTrackEnabled(!audioOnly);
-        txtStatus.setText(audioOnly ? "Modo Solo Audio (Ahorro Batería)" : "Cargando flujo...");
+        txtStatus.setText(audioOnly ? "Extrayendo audio nativo..." : "Extrayendo flujo nativo...");
         Executors.newSingleThreadExecutor().execute(() -> {
             String tempUrl = url;
+            String vid = null;
             if (url.startsWith("yt://")) {
-                String vid = url.substring(5);
-                runOnUiThread(() -> loadYoutubeMobileWatch(vid));
-                return;
+                vid = url.substring(5);
+                tempUrl = YoutubeResolver.resolveStream(vid, audioOnly, AppConfig.dataSaver(this));
             }
             final String finalUrl = tempUrl;
+            final String fallbackVid = vid;
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) {
-                    AppConfig.logError(this, "YOUTUBE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null);
-                    txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError);
+                    AppConfig.logError(this, "NEWPIPE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null);
+                    if (fallbackVid != null) {
+                        loadYoutubeMobileWatch(fallbackVid);
+                    } else {
+                        txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError);
+                    }
                     return;
                 }
+                ytWebView.setVisibility(View.GONE);
+                playerView.setVisibility(View.VISIBLE);
                 final String t = getIntent().getStringExtra("title");
                 PlaybackService.applyDynamicUserAgent(YoutubeResolver.lastUserAgent);
                 PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(finalUrl))
@@ -88,7 +94,7 @@ public class PlayerActivity extends AppCompatActivity {
                 });
                 PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
-                txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo");
+                txtStatus.setText(bgAudioMode ? "Segundo Plano Activo (" + YoutubeResolver.lastClientUsed + ")" : "Reproduciendo (" + YoutubeResolver.lastClientUsed + ")");
             });
         });
     }
@@ -242,15 +248,6 @@ public class PlayerActivity extends AppCompatActivity {
                     "  document.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
                     "  window.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
                     "  window.addEventListener('pagehide', function(e) { e.stopImmediatePropagation(); }, true);" +
-                    "  setInterval(function() {" +
-                    "    var vid = document.querySelector('video');" +
-                    "    if (vid) {" +
-                    "      if (vid.muted) vid.muted = false;" +
-                    "      if (vid.paused && !vid.ended && vid.readyState >= 2 && !window.__userPaused) {" +
-                    "        vid.play().catch(function(){});" +
-                    "      }" +
-                    "    }" +
-                    "  }, 800);" +
                     "})();";
                 v.evaluateJavascript(braveBgJs, null);
             }
@@ -261,15 +258,8 @@ public class PlayerActivity extends AppCompatActivity {
         if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause();
         playerView.setVisibility(View.GONE);
         ytWebView.setVisibility(View.VISIBLE);
-
-        String watchUrl = new Uri.Builder()
-            .scheme("https")
-            .authority("m." + "youtube.com")
-            .appendPath("watch")
-            .appendQueryParameter("v", vid)
-            .build().toString();
-
+        String watchUrl = new Uri.Builder().scheme("https").authority("m." + "youtube.com").appendPath("watch").appendQueryParameter("v", vid).build().toString();
         ytWebView.loadUrl(watchUrl);
-        txtStatus.setText(bgAudioMode ? "Segundo Plano Web Activo" : "Reproductor YouTube Web");
+        txtStatus.setText("Respaldo Web: " + YoutubeResolver.lastError);
     }
 }

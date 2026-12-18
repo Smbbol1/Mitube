@@ -1,15 +1,98 @@
 package com.mitube.player;
-import org.json.*;import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.util.*;
+
+import android.net.Uri;
+import org.json.*;
+import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.downloader.Downloader;
+import org.schabi.newpipe.extractor.downloader.Request;
+import org.schabi.newpipe.extractor.downloader.Response;
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
+import org.schabi.newpipe.extractor.localization.ContentCountry;
+import org.schabi.newpipe.extractor.localization.Localization;
+import org.schabi.newpipe.extractor.stream.AudioStream;
+import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.schabi.newpipe.extractor.stream.VideoStream;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
 public class YoutubeResolver {
     public static volatile String lastError = "";
-    public static volatile String lastUserAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-    public static volatile String lastClientUsed = "NONE";
+    public static volatile String lastUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
+    public static volatile String lastClientUsed = "NEWPIPE_EXTRACTOR";
     public static volatile String lastCookie = "";
-    public static volatile String lastReferer = "";
+    public static volatile String lastReferer = "https://youtube.com";
     private static volatile ServerSocket activeProxy;
+    private static volatile boolean initialized = false;
+
+    private static synchronized void ensureInitialized() {
+        if (initialized) return;
+        NewPipe.init(new SimpleHttpDownloader(), new Localization("es", "ES"), new ContentCountry("ES"));
+        initialized = true;
+    }
+
+    private static class SimpleHttpDownloader extends Downloader {
+        @Override
+        public Response execute(Request request) throws IOException, ReCaptchaException {
+            HttpURLConnection conn = (HttpURLConnection) new URL(request.url()).openConnection();
+            conn.setRequestMethod(request.httpMethod());
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", lastUserAgent);
+
+            Map<String, List<String>> headers = request.headers();
+            if (headers != null) {
+                for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
+                    if (entry.getKey() != null && entry.getValue() != null) {
+                        for (String val : entry.getValue()) {
+                            conn.addRequestProperty(entry.getKey(), val);
+                        }
+                    }
+                }
+            }
+
+            byte[] dataToSend = request.dataToSend();
+            if (dataToSend != null && dataToSend.length > 0) {
+                conn.setDoOutput(true);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(dataToSend);
+                }
+            }
+
+            int responseCode = conn.getResponseCode();
+            String responseMessage = conn.getResponseMessage();
+            Map<String, List<String>> responseHeaders = conn.getHeaderFields();
+
+            InputStream is = responseCode < 400 ? conn.getInputStream() : conn.getErrorStream();
+            String responseBody = "";
+            if (is != null) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int len;
+                while ((len = is.read(buffer)) != -1) {
+                    baos.write(buffer, 0, len);
+                }
+                is.close();
+                responseBody = baos.toString(StandardCharsets.UTF_8.name());
+            }
+            String latestUrl = conn.getURL() != null ? conn.getURL().toString() : request.url();
+            conn.disconnect();
+
+            if (responseCode == 429) {
+                throw new ReCaptchaException("reCaptcha Challenge requested", latestUrl);
+            }
+            return new Response(responseCode, responseMessage, responseHeaders, responseBody, latestUrl);
+        }
+    }
+
     public static String startLocalProxy(final String targetUrl, final String ua, final String cookie, final String referer) {
         try {
-            if (activeProxy != null && !activeProxy.isClosed()) { try { activeProxy.close(); } catch (Exception ignored) {} }
+            if (activeProxy != null && !activeProxy.isClosed()) {
+                try { activeProxy.close(); } catch (Exception ignored) {}
+            }
             final ServerSocket ss = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
             activeProxy = ss;
             int port = ss.getLocalPort();
@@ -22,7 +105,8 @@ public class YoutubeResolver {
                                 BufferedReader br = new BufferedReader(new InputStreamReader(cin, StandardCharsets.UTF_8));
                                 String line = br.readLine();
                                 if (line == null) return;
-                                String range = null; String h;
+                                String range = null;
+                                String h;
                                 while ((h = br.readLine()) != null && !h.isEmpty()) {
                                     if (h.toLowerCase(Locale.ROOT).startsWith("range:")) range = h.substring(6).trim();
                                 }
@@ -30,9 +114,13 @@ public class YoutubeResolver {
                                 conn.setRequestMethod("GET");
                                 conn.setRequestProperty("User-Agent", ua);
                                 if (cookie != null && !cookie.isEmpty()) conn.setRequestProperty("Cookie", cookie);
-                                if (referer != null && !referer.isEmpty()) { conn.setRequestProperty("Referer", referer); conn.setRequestProperty("Origin", "https://youtube.com"); }
+                                if (referer != null && !referer.isEmpty()) {
+                                    conn.setRequestProperty("Referer", referer);
+                                    conn.setRequestProperty("Origin", "https://youtube.com");
+                                }
                                 if (range != null) conn.setRequestProperty("Range", range);
-                                conn.setConnectTimeout(10000); conn.setReadTimeout(15000);
+                                conn.setConnectTimeout(10000);
+                                conn.setReadTimeout(15000);
                                 int code = conn.getResponseCode();
                                 if (code >= 400) {
                                     lastError += "\n[PROXY_HTTP_" + code + "] client=" + lastClientUsed;
@@ -51,59 +139,66 @@ public class YoutubeResolver {
                                 respH.append("Connection: close\r\n\r\n");
                                 cout.write(respH.toString().getBytes(StandardCharsets.UTF_8));
                                 InputStream uin = conn.getInputStream();
-                                byte[] buf = new byte[16384]; int n;
+                                byte[] buf = new byte[16384];
+                                int n;
                                 while ((n = uin.read(buf)) != -1) cout.write(buf, 0, n);
-                                cout.flush(); uin.close(); conn.disconnect();
+                                cout.flush();
+                                uin.close();
+                                conn.disconnect();
                             } catch (Exception ignored) {}
                         }).start();
                     } catch (Exception ignored) {}
                 }
             });
-            t.setDaemon(true); t.start();
-            return new android.net.Uri.Builder().scheme("http").encodedAuthority("127.0.0.1:" + port).appendPath("stream.mp4").build().toString();
+            t.setDaemon(true);
+            t.start();
+            return new Uri.Builder().scheme("http").encodedAuthority("127.0.0.1:" + port).appendPath("stream.mp4").build().toString();
         } catch (Exception e) {
             lastError += "\n[PROXY_ERR] " + e.getMessage();
             return targetUrl;
         }
     }
-    private static int checkStreamStatus(String u, String ua) {
-        try {
-            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-            c.setRequestMethod("GET"); c.setRequestProperty("User-Agent", ua);
-            c.setRequestProperty("Range", "bytes=0-1"); c.setConnectTimeout(5000); c.setReadTimeout(5000);
-            int code = c.getResponseCode(); c.disconnect(); return code;
-        } catch (Exception e) { return -1; }
-    }
-    private static String postJson(String u, String body, String ua, String cid) throws Exception {
+
+    private static String postJson(String u, String body, String ua) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        c.setRequestMethod("POST"); c.setDoOutput(true);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
         c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         c.setRequestProperty("User-Agent", ua);
         c.setRequestProperty("Origin", "https://youtube.com");
-        c.setRequestProperty("X-YouTube-Client-Name", cid);
-        c.setConnectTimeout(9000); c.setReadTimeout(9000);
-        try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }
+        c.setRequestProperty("X-YouTube-Client-Name", "1");
+        c.setConnectTimeout(9000);
+        c.setReadTimeout(9000);
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(body.getBytes(StandardCharsets.UTF_8));
+        }
         int code = c.getResponseCode();
         InputStream is = code < 400 ? c.getInputStream() : c.getErrorStream();
         BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-        StringBuilder sb = new StringBuilder(); String l;
+        StringBuilder sb = new StringBuilder();
+        String l;
         while ((l = br.readLine()) != null) sb.append(l);
-        br.close(); String resp = sb.toString();
+        br.close();
+        String resp = sb.toString();
         if (code >= 400) throw new IOException("HTTP_" + code + " body=" + resp.substring(0, Math.min(200, resp.length())));
         return resp;
     }
-    private static String postJson(String u, String body, String ua) throws Exception { return postJson(u, body, ua, "1"); }
+
     public static List<MediaItemModel> search(String query) {
-        List<MediaItemModel> out = new ArrayList<>(); lastError = "";
+        List<MediaItemModel> out = new ArrayList<>();
+        lastError = "";
         try {
             String q = (query == null || query.trim().isEmpty()) ? "musica tendencias" : query.trim();
             String body = new JSONObject().put("context", new JSONObject().put("client", new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260120.01.00").put("hl", "es"))).put("query", q).toString();
-            String raw = postJson(new android.net.Uri.Builder().scheme("https").authority("www."+"youtube.com").appendPath("youtubei").appendPath("v1").appendPath("search").appendQueryParameter("prettyPrint","false").build().toString(), body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", "1");
+            String raw = postJson(new Uri.Builder().scheme("https").authority("www." + "youtube.com").appendPath("youtubei").appendPath("v1").appendPath("search").appendQueryParameter("prettyPrint", "false").build().toString(), body, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
             findVideos(new JSONObject(raw), out, new HashSet<>());
             if (out.isEmpty()) lastError = "Sin resultados para: " + q;
-        } catch (Exception e) { lastError = "Error busqueda: " + e.getMessage(); }
+        } catch (Exception e) {
+            lastError = "Error busqueda: " + e.getMessage();
+        }
         return out;
     }
+
     private static void findVideos(Object node, List<MediaItemModel> out, Set<String> seen) {
         if (node instanceof JSONObject) {
             JSONObject o = (JSONObject) node;
@@ -115,7 +210,7 @@ public class YoutubeResolver {
                     String ch = readText(v.optJSONObject("ownerText"));
                     String dur = readText(v.optJSONObject("lengthText"));
                     String sub = (ch.isEmpty() ? "YouTube" : ch) + (dur.isEmpty() ? "" : " - " + dur);
-                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, new android.net.Uri.Builder().scheme("https").authority("i." + "ytimg.com").appendPath("vi").appendPath(id).appendPath("hqdefault.jpg").build().toString(), false, false));
+                    out.add(new MediaItemModel(id, title.isEmpty() ? id : title, sub, "yt://" + id, new Uri.Builder().scheme("https").authority("i." + "ytimg.com").appendPath("vi").appendPath(id).appendPath("hqdefault.jpg").build().toString(), false, false));
                 }
             }
             Iterator<String> keys = o.keys();
@@ -125,6 +220,7 @@ public class YoutubeResolver {
             for (int i = 0; i < a.length(); i++) findVideos(a.opt(i), out, seen);
         }
     }
+
     private static String readText(JSONObject o) {
         if (o == null) return "";
         if (o.has("simpleText")) return o.optString("simpleText", "");
@@ -134,98 +230,60 @@ public class YoutubeResolver {
         for (int i = 0; i < runs.length(); i++) sb.append(runs.optJSONObject(i).optString("text", ""));
         return sb.toString();
     }
+
     public static String resolveStream(String videoId, boolean audioOnly, boolean dataSaver) {
-        StringBuilder err = new StringBuilder(); String vd = "";
+        lastError = "";
         try {
-            JSONObject vcl = new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260301.01.00");
-            JSONObject vres = new JSONObject(postJson(new android.net.Uri.Builder().scheme("https").authority("www."+"youtube.com").appendPath("youtubei").appendPath("v1").appendPath("visitor_id").appendQueryParameter("prettyPrint","false").build().toString(), new JSONObject().put("context", new JSONObject().put("client", vcl)).toString(), "Mozilla/5.0", "1"));
-            JSONObject rc = vres.optJSONObject("responseContext");
-            if (rc != null) vd = rc.optString("visitorData", "");
-            err.append("[VISITOR:").append(vd.isEmpty() ? "VACIO" : "OK").append("]\n");
-        } catch (Exception ve) { err.append("[VISITOR_ERR:").append(ve.getMessage()).append("]\n"); }
-        String api = new android.net.Uri.Builder().scheme("https").authority("www."+"youtube.com").appendPath("youtubei").appendPath("v1").appendPath("player").appendQueryParameter("prettyPrint","false").build().toString();
-        String[][] cls = {
-            {"A:ANDROID_VR", "ANDROID_VR", "1.71.26", "com.google.android.apps.youtube.vr.oculus/1.71.26 (Linux; U; Android 14; eureka-user Build/UP1A.231005.007.A1) gzip", "28"},
-            {"B:TESTSUITE", "ANDROID_TESTSUITE", "1.9", "com.google.android.youtube/1.9 (Linux; U; Android 11; GB) gzip", "30"},
-            {"C:IOS", "IOS", "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)", "5"},
-            {"D:TV_EMBED", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version", "85"}
-        };
-        for (String[] c : cls) {
-            String raw = "";
-            try {
-                JSONObject cl = new JSONObject().put("clientName", c[1]).put("clientVersion", c[2]).put("hl", "es").put("gl", "BO");
-                if (!vd.isEmpty()) cl.put("visitorData", vd);
-                if (c[1].equals("ANDROID_VR")) cl.put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "14").put("androidSdkVersion", 34);
-                else if (c[1].equals("ANDROID_TESTSUITE")) cl.put("androidSdkVersion", 30);
-                JSONObject ctx = new JSONObject().put("client", cl);
-                if (c[1].contains("EMBEDDED")) ctx.put("thirdParty", new JSONObject().put("embedUrl", "https://youtube.com"));
-                JSONObject body = new JSONObject().put("context", ctx).put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true);
-                raw = postJson(api, body.toString(), c[3], c[4]);
-                JSONObject root = new JSONObject(raw);
-                JSONObject ps = root.optJSONObject("playabilityStatus");
-                String status = ps != null ? ps.optString("status", "NULL") : "NO_PS";
-                String reason = ps != null ? ps.optString("reason", "") : "";
-                if (!"OK".equals(status)) {
-                    err.append("• ").append(c[0]).append(" -> status=").append(status).append(reason.isEmpty() ? "" : " | reason=" + reason).append("\n");
-                    continue;
-                }
-                JSONObject sd = root.optJSONObject("streamingData");
-                if (sd == null) { err.append("• ").append(c[0]).append(" -> status=OK pero streamingData=NULL\n"); continue; }
-                JSONArray fmts = sd.optJSONArray("formats"); JSONArray af2 = sd.optJSONArray("adaptiveFormats");
-                int cF = fmts != null ? fmts.length() : 0; int cA = af2 != null ? af2.length() : 0; int cipherCount = 0;
-                if (!audioOnly && fmts != null) {
-                    for (int k = fmts.length() - 1; k >= 0; k--) {
-                        JSONObject f = fmts.optJSONObject(k);
-                        if (f != null && f.optString("mimeType").startsWith("video/mp4")) {
-                            if (!f.optString("url").isEmpty()) { String cand = f.optString("url"); int st = checkStreamStatus(cand, c[3]); if (st == 200 || st == 206) { lastUserAgent = c[3]; lastClientUsed = c[0]; lastCookie = ""; lastReferer = ""; return startLocalProxy(cand, c[3], "", ""); } err.append("• ").append(c[0]).append(" -> URL rechazada por CDN HTTP_").append(st).append("\n"); break; }
-                            if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
-                        }
+            ensureInitialized();
+            String watchUrl = "https://youtube.com" + videoId;
+            StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, watchUrl);
+
+            String chosenUrl = "";
+            if (!audioOnly && info.getVideoStreams() != null && !info.getVideoStreams().isEmpty()) {
+                VideoStream bestVid = null;
+                for (VideoStream vs : info.getVideoStreams()) {
+                    if (vs.getContent() != null && !vs.getContent().isEmpty() && !vs.isVideoOnly()) {
+                        if (bestVid == null) bestVid = vs;
+                        else if (!dataSaver && vs.getResolution() != null && vs.getResolution().contains("720")) bestVid = vs;
                     }
                 }
-                if (af2 != null) {
-                    for (int k = 0; k < af2.length(); k++) {
-                        JSONObject f = af2.optJSONObject(k);
-                        if (f != null && f.optString("mimeType").startsWith("audio/")) {
-                            if (!f.optString("url").isEmpty()) { String cand = f.optString("url"); int st = checkStreamStatus(cand, c[3]); if (st == 200 || st == 206) { lastUserAgent = c[3]; lastClientUsed = c[0]; lastCookie = ""; lastReferer = ""; return startLocalProxy(cand, c[3], "", ""); } err.append("• ").append(c[0]).append(" -> URL rechazada por CDN HTTP_").append(st).append("\n"); break; }
-                            if (!f.optString("signatureCipher").isEmpty()) cipherCount++;
-                        }
-                    }
+                if (bestVid != null) {
+                    chosenUrl = bestVid.getContent();
+                    lastClientUsed = "NEWPIPE_VIDEO_" + bestVid.getResolution();
                 }
-                err.append("• ").append(c[0]).append(" -> status=OK pero SIN URL DIRECTA (formats=").append(cF).append(", adaptive=").append(cA).append(", cifrados=").append(cipherCount).append(")\n");
-            } catch (Exception e) {
-                String snip = raw.isEmpty() ? "" : " | resp=" + raw.substring(0, Math.min(140, raw.length())).replace("\n", " ");
-                err.append("• ").append(c[0]).append(" -> EXC: ").append(e.getClass().getSimpleName()).append(": ").append(e.getMessage()).append(snip).append("\n");
             }
+
+            if (chosenUrl.isEmpty() && info.getAudioStreams() != null && !info.getAudioStreams().isEmpty()) {
+                AudioStream bestAudio = null;
+                for (AudioStream as : info.getAudioStreams()) {
+                    if (as.getContent() != null && !as.getContent().isEmpty()) {
+                        if (bestAudio == null || as.getAverageBitrate() > bestAudio.getAverageBitrate()) {
+                            bestAudio = as;
+                        }
+                    }
+                }
+                if (bestAudio != null) {
+                    chosenUrl = bestAudio.getContent();
+                    lastClientUsed = "NEWPIPE_AUDIO_" + bestAudio.getAverageBitrate() + "kbps";
+                }
+            }
+
+            if (chosenUrl.isEmpty() && info.getHlsUrl() != null && !info.getHlsUrl().isEmpty()) {
+                chosenUrl = info.getHlsUrl();
+                lastClientUsed = "NEWPIPE_HLS";
+                return chosenUrl;
+            }
+
+            if (!chosenUrl.isEmpty()) {
+                lastCookie = "";
+                lastReferer = "https://youtube.com";
+                return startLocalProxy(chosenUrl, lastUserAgent, lastCookie, lastReferer);
+            }
+            lastError = "NewPipe no encontro flujos disponibles para " + videoId;
+            return "";
+        } catch (Throwable t) {
+            lastError = "NewPipeErr: " + t.getClass().getSimpleName() + ": " + t.getMessage();
+            return "";
         }
-        lastError = err.toString(); return "";
-    }
-    public static String resolveViaWebView(android.content.Context ctx, String videoId) {
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-        final String[] found = {""}; final StringBuilder wvLog = new StringBuilder();
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-            try {
-                android.webkit.WebView wv = new android.webkit.WebView(ctx.getApplicationContext());
-                wv.getSettings().setJavaScriptEnabled(true); wv.getSettings().setDomStorageEnabled(true);
-                wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
-                wv.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
-                wv.setWebViewClient(new android.webkit.WebViewClient() {
-                    @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest req) {
-                        String u = req.getUrl().toString();
-                        if (u.contains("https://googlevideo.com") && found[0].isEmpty()) { found[0] = u.replaceAll("&range=[^&]*", ""); lastUserAgent = "Mozilla/5.0 (Linux; Android 14; SM-T225) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"; lastClientUsed = "E:WEBVIEW_FALLBACK"; String ck = android.webkit.CookieManager.getInstance().getCookie(u); lastCookie = ck != null ? ck : ""; lastReferer = "https://youtube.com"; latch.countDown(); }
-                        return super.shouldInterceptRequest(v, req);
-                    }
-                    @Override public void onReceivedError(android.webkit.WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError err) {
-                        if (req.isForMainFrame()) wvLog.append("mainErr=").append(err.getDescription()).append(";");
-                    }
-                    @Override public void onPageFinished(android.webkit.WebView v, String url) {
-                        v.evaluateJavascript("(function(){var b=document.querySelector('button.ytp-large-play-button');if(b)b.click();return document.title+'|'+(document.body?document.body.innerText.substring(0,80):'');})()", val -> wvLog.append("page=").append(val).append(";"));
-                    }
-                });
-                wv.loadUrl(new android.net.Uri.Builder().scheme("https").authority("www."+"youtube.com").appendPath("embed").appendPath(videoId).appendQueryParameter("autoplay","1").appendQueryParameter("playsinline","1").build().toString());
-            } catch (Exception e) { wvLog.append("exc=").append(e.getMessage()).append(";"); latch.countDown(); }
-        });
-        try { latch.await(12, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {}
-        if (found[0].isEmpty()) lastError += "• E:WEBVIEW_FALLBACK -> sin googlevideo (" + (wvLog.length() == 0 ? "timeout_12s" : wvLog.toString()) + ")\n";
-        return found[0].isEmpty() ? "" : startLocalProxy(found[0], lastUserAgent, lastCookie, lastReferer);
     }
 }
