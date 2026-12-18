@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.*;
 import android.util.Rational;
 import android.view.View;
+import android.webkit.*;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.*;
@@ -17,6 +18,7 @@ import androidx.media3.ui.PlayerView;
 import java.util.concurrent.Executors;
 public class PlayerActivity extends AppCompatActivity {
     private PlayerView playerView;
+    private WebView ytWebView;
     private TextView txtStatus;
     private boolean bgAudioMode = false;
     private float speed = 1.0f;
@@ -26,6 +28,8 @@ public class PlayerActivity extends AppCompatActivity {
         super.onCreate(b); AppConfig.initAuditor(this);
         setContentView(R.layout.activity_player);
         playerView = findViewById(R.id.playerView);
+        ytWebView = findViewById(R.id.ytWebView);
+        setupYtWebView();
         txtStatus = findViewById(R.id.txtPlayerStatus);
         TextView txtTitle = findViewById(R.id.txtPlayerTitle);
         final String mediaTitle = getIntent().getStringExtra("title") != null ? getIntent().getStringExtra("title") : "Mitube";
@@ -46,8 +50,8 @@ public class PlayerActivity extends AppCompatActivity {
         PlaybackService.setVideoTrackEnabled(!audioOnly);
         txtStatus.setText(audioOnly ? "Modo Solo Audio (Ahorro Bateria)" : "Cargando flujo...");
         Executors.newSingleThreadExecutor().execute(() -> {
-            String tempUrl = url; if (url.startsWith("yt://")) { String vid = url.substring(5); tempUrl = YoutubeResolver.resolveStream(vid, audioOnly, AppConfig.dataSaver(this)); if (tempUrl == null || tempUrl.isEmpty()) tempUrl = YoutubeResolver.resolveViaWebView(this, vid); }
-            final String finalUrl = tempUrl;
+            String tempUrl = url; if (url.startsWith("yt://")) { String vid = url.substring(5); runOnUiThread(() -> loadYoutubeEmbed(vid)); return; }
+        final String finalUrl = tempUrl;
             runOnUiThread(() -> {
                 if (finalUrl == null || finalUrl.isEmpty()) { AppConfig.logError(this, "YOUTUBE", "VideoID=" + url + " | " + YoutubeResolver.lastError, null); txtStatus.setText("Error (Toca para ver informe): " + YoutubeResolver.lastError); return; }
                 final String t = getIntent().getStringExtra("title");
@@ -74,6 +78,7 @@ PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.par
             if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.setPlaybackParameters(new PlaybackParameters(speed));
             bSpd.setText("Velocidad " + speed + "x");
         });
+        findViewById(R.id.btnYtLogin).setOnClickListener(v -> { playerView.setVisibility(View.GONE); ytWebView.setVisibility(View.VISIBLE); ytWebView.loadUrl("https://m."+"youtube.com"); txtStatus.setText("Inicia sesion y vuelve a abrir tu video"); });
         findViewById(R.id.btnSleep).setOnClickListener(v -> {
             if (sleepTask != null) handler.removeCallbacks(sleepTask);
             sleepTask = () -> { if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause(); };
@@ -104,4 +109,7 @@ PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.par
         super.onStart();
         if (PlaybackService.sharedPlayer != null && !bgAudioMode) { PlaybackService.setVideoTrackEnabled(true); playerView.setPlayer(PlaybackService.sharedPlayer); }
     }
+
+    private void setupYtWebView() { WebSettings ws = ytWebView.getSettings(); ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setMediaPlaybackRequiresUserGesture(false); CookieManager cm = CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(ytWebView, true); ytWebView.setWebChromeClient(new WebChromeClient()); ytWebView.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView v, String u) { CookieManager.getInstance().flush(); } }); }
+    private void loadYoutubeEmbed(String vid) { if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause(); playerView.setVisibility(View.GONE); ytWebView.setVisibility(View.VISIBLE); ytWebView.loadUrl(new Uri.Builder().scheme("https").authority("www."+"youtube.com").appendPath("embed").appendPath(vid).appendQueryParameter("autoplay","1").appendQueryParameter("playsinline","1").build().toString()); txtStatus.setText("Reproductor YouTube Web"); }
 }

@@ -12,6 +12,12 @@
         app:use_controller="true"
         app:show_buffering="when_playing"
         app:surface_type="surface_view"/>
+    <WebView android:id="@+id/ytWebView" android:layout_width="match_parent" android:layout_height="240dp" android:visibility="gone"/>
+    <WebView
+        android:id="@+id/ytWebView"
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:visibility="gone"/>
     <LinearLayout
         android:id="@+id/controlsPanel"
         android:layout_width="match_parent"
@@ -47,6 +53,8 @@
             android:layout_marginTop="8dp">
             <Button android:id="@+id/btnSpeed" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Velocidad 1.0x"/>
             <Button android:id="@+id/btnSleep" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Temporizador"/>
+            <Button android:id="@+id/btnYtLogin" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Cuenta YT"/>
+            <Button android:id="@+id/btnYtLogin" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Cuenta YT"/>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
