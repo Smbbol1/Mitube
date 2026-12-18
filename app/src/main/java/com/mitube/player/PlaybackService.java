@@ -70,7 +70,7 @@ public class PlaybackService extends MediaSessionService {
                 .setTrackSelector(trackSelector)
                 .setLoadControl(lc)
                 .build();
-        sharedPlayer.setAudioAttributes(attrs, AppConfig.focusAudio(this));
+        sharedPlayer.setAudioAttributes(attrs, true);
         sharedPlayer.setHandleAudioBecomingNoisy(true);
         sharedPlayer.setWakeMode(C.WAKE_MODE_NETWORK);
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, PlayerActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
