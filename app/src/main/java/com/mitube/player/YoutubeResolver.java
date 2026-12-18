@@ -267,7 +267,7 @@ public class YoutubeResolver {
                 }
             }
 
-            if (chosenUrl.isEmpty() && info.getAudioStreams() != null && !info.getAudioStreams().isEmpty()) {
+            if (chosenUrl.isEmpty() && audioOnly && info.getAudioStreams() != null && !info.getAudioStreams().isEmpty()) {
                 AudioStream bestAudio = null;
                 for (AudioStream as : info.getAudioStreams()) {
                     if (as.getContent() != null && !as.getContent().isEmpty()) {
