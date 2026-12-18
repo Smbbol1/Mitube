@@ -20,10 +20,10 @@ import java.util.*;
 
 public class YoutubeResolver {
     public static volatile String lastError = "";
-    public static volatile String lastUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
+    public static volatile String lastUserAgent = "com.google.android.youtube/19.44.38 (Linux; U; Android 14; es_ES) gzip";
     public static volatile String lastClientUsed = "NEWPIPE_EXTRACTOR";
     public static volatile String lastCookie = "";
-    public static volatile String lastReferer = "https://youtube.com";
+    public static volatile String lastReferer = "";
     private static volatile ServerSocket activeProxy;
     private static volatile boolean initialized = false;
 
@@ -41,17 +41,21 @@ public class YoutubeResolver {
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(20000);
             conn.setInstanceFollowRedirects(true);
-            conn.setRequestProperty("User-Agent", lastUserAgent);
 
+            boolean hasUa = false;
             Map<String, List<String>> headers = request.headers();
             if (headers != null) {
                 for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
                     if (entry.getKey() != null && entry.getValue() != null) {
+                        if ("user-agent".equalsIgnoreCase(entry.getKey())) hasUa = true;
                         for (String val : entry.getValue()) {
                             conn.addRequestProperty(entry.getKey(), val);
                         }
                     }
                 }
+            }
+            if (!hasUa) {
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0");
             }
 
             byte[] dataToSend = request.dataToSend();
@@ -86,6 +90,16 @@ public class YoutubeResolver {
             }
             return new Response(responseCode, responseMessage, responseHeaders, responseBody, latestUrl);
         }
+    }
+
+    private static String pickMatchingUserAgent(String streamUrl) {
+        if (streamUrl.contains("c=IOS")) {
+            return "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)";
+        }
+        if (streamUrl.contains("c=WEB") || streamUrl.contains("c=MWEB") || streamUrl.contains("c=TVHTML5")) {
+            return "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0";
+        }
+        return "com.google.android.youtube/19.44.38 (Linux; U; Android 14; es_ES) gzip";
     }
 
     public static String startLocalProxy(final String targetUrl, final String ua, final String cookie, final String referer) {
@@ -127,7 +141,7 @@ public class YoutubeResolver {
                                     cout.write(("HTTP/1.1 " + code + " Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
                                     return;
                                 }
-                                String ct = conn.getContentType() != null ? conn.getContentType() : "video/mp4";
+                                String ct = conn.getContentType() != null ? conn.getContentType() : "audio/mp4";
                                 String cr = conn.getHeaderField("Content-Range");
                                 String cl = conn.getHeaderField("Content-Length");
                                 StringBuilder respH = new StringBuilder();
@@ -257,8 +271,13 @@ public class YoutubeResolver {
                 AudioStream bestAudio = null;
                 for (AudioStream as : info.getAudioStreams()) {
                     if (as.getContent() != null && !as.getContent().isEmpty()) {
-                        if (bestAudio == null || as.getAverageBitrate() > bestAudio.getAverageBitrate()) {
+                        boolean isM4a = as.getFormat() != null && "M4A".equalsIgnoreCase(as.getFormat().name());
+                        if (bestAudio == null) {
                             bestAudio = as;
+                        } else {
+                            boolean bestIsM4a = bestAudio.getFormat() != null && "M4A".equalsIgnoreCase(bestAudio.getFormat().name());
+                            if (isM4a && !bestIsM4a) bestAudio = as;
+                            else if (isM4a == bestIsM4a && as.getAverageBitrate() > bestAudio.getAverageBitrate()) bestAudio = as;
                         }
                     }
                 }
@@ -271,12 +290,14 @@ public class YoutubeResolver {
             if (chosenUrl.isEmpty() && info.getHlsUrl() != null && !info.getHlsUrl().isEmpty()) {
                 chosenUrl = info.getHlsUrl();
                 lastClientUsed = "NEWPIPE_HLS";
+                lastUserAgent = pickMatchingUserAgent(chosenUrl);
                 return chosenUrl;
             }
 
             if (!chosenUrl.isEmpty()) {
+                lastUserAgent = pickMatchingUserAgent(chosenUrl);
                 lastCookie = "";
-                lastReferer = "https://youtube.com";
+                lastReferer = chosenUrl.contains("c=WEB") ? "https://youtube.com" : "";
                 return startLocalProxy(chosenUrl, lastUserAgent, lastCookie, lastReferer);
             }
             lastError = "NewPipe no encontro flujos disponibles para " + videoId;
