@@ -235,7 +235,7 @@ public class YoutubeResolver {
         lastError = "";
         try {
             ensureInitialized();
-            String watchUrl = "https://youtube.com" + videoId;
+            String watchUrl = new Uri.Builder().scheme("https").authority("www." + "youtube.com").appendPath("watch").appendQueryParameter("v", videoId).build().toString();
             StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, watchUrl);
 
             String chosenUrl = "";

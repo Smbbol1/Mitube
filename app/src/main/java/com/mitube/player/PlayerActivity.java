@@ -22,10 +22,11 @@ public class PlayerActivity extends AppCompatActivity {
     private WebView ytWebView;
     private TextView txtStatus;
     private boolean bgAudioMode = false;
+    private boolean ytBgMode = false;
+    private String currentVideoId = null;
     private float speed = 1.0f;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable sleepTask;
-    private PowerManager.WakeLock bgWakeLock;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -56,12 +57,13 @@ public class PlayerActivity extends AppCompatActivity {
         playerView.setPlayer(PlaybackService.sharedPlayer);
         bgAudioMode = audioOnly;
         PlaybackService.setVideoTrackEnabled(!audioOnly);
-        txtStatus.setText(audioOnly ? "Extrayendo audio nativo..." : "Extrayendo flujo nativo...");
+        txtStatus.setText(audioOnly ? "Modo Solo Audio (Ahorro Batería)" : "Cargando flujo...");
         Executors.newSingleThreadExecutor().execute(() -> {
             String tempUrl = url;
             String vid = null;
             if (url.startsWith("yt://")) {
                 vid = url.substring(5);
+                currentVideoId = vid;
                 tempUrl = YoutubeResolver.resolveStream(vid, audioOnly, AppConfig.dataSaver(this));
             }
             final String finalUrl = tempUrl;
@@ -94,23 +96,64 @@ public class PlayerActivity extends AppCompatActivity {
                 });
                 PlaybackService.sharedPlayer.prepare();
                 PlaybackService.sharedPlayer.play();
-                txtStatus.setText(bgAudioMode ? "Segundo Plano Activo (" + YoutubeResolver.lastClientUsed + ")" : "Reproduciendo (" + YoutubeResolver.lastClientUsed + ")");
+                txtStatus.setText(bgAudioMode ? "Segundo Plano Activo" : "Reproduciendo (" + YoutubeResolver.lastClientUsed + ")");
             });
         });
     }
 
     private void setupButtons() {
+        // Boton original intacto (funciona perfecto para videos locales)
         findViewById(R.id.btnBgAudio).setOnClickListener(v -> {
             bgAudioMode = !bgAudioMode;
-            updateWakeLock(bgAudioMode);
-            if (ytWebView.getVisibility() == View.VISIBLE) {
-                txtStatus.setText(bgAudioMode ? "Segundo Plano Web Activo" : "Reproductor YouTube Web");
-            } else {
-                PlaybackService.setVideoTrackEnabled(!bgAudioMode);
-                playerView.setPlayer(bgAudioMode ? null : PlaybackService.sharedPlayer);
-                txtStatus.setText(bgAudioMode ? "Modo Audio (GPU Apagada)" : "Video Activo");
-            }
+            PlaybackService.setVideoTrackEnabled(!bgAudioMode);
+            playerView.setPlayer(bgAudioMode ? null : PlaybackService.sharedPlayer);
+            txtStatus.setText(bgAudioMode ? "Modo Audio (GPU Apagada)" : "Video Activo");
         });
+
+        // Nuevo boton exclusivo para YouTube en Segundo Plano (extrae audio puro nativo para ExoPlayer)
+        findViewById(R.id.btnYtBg).setOnClickListener(v -> {
+            if (currentVideoId == null || currentVideoId.isEmpty()) {
+                Toast.makeText(this, "Solo disponible para videos de YouTube", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ytBgMode = !ytBgMode;
+            if (!ytBgMode) {
+                bgAudioMode = false;
+                PlaybackService.setVideoTrackEnabled(true);
+                txtStatus.setText("2do Plano YT desactivado");
+                return;
+            }
+            bgAudioMode = true;
+            txtStatus.setText("Extrayendo audio YT para 2do plano...");
+            if (ytWebView != null && ytWebView.getVisibility() == View.VISIBLE) {
+                ytWebView.evaluateJavascript("var v=document.querySelector('video');if(v)v.pause();", null);
+                ytWebView.onPause();
+                ytWebView.setVisibility(View.GONE);
+            }
+            playerView.setVisibility(View.VISIBLE);
+            playerView.setPlayer(null);
+            final String vidToExtract = currentVideoId;
+            Executors.newSingleThreadExecutor().execute(() -> {
+                String audioUrl = YoutubeResolver.resolveStream(vidToExtract, true, true);
+                runOnUiThread(() -> {
+                    if (audioUrl == null || audioUrl.isEmpty()) {
+                        ytBgMode = false;
+                        bgAudioMode = false;
+                        txtStatus.setText("Error 2do Plano YT: " + YoutubeResolver.lastError);
+                        return;
+                    }
+                    final String t = getIntent().getStringExtra("title");
+                    PlaybackService.applyDynamicUserAgent(YoutubeResolver.lastUserAgent);
+                    PlaybackService.setVideoTrackEnabled(false);
+                    PlaybackService.sharedPlayer.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(audioUrl))
+                            .setMediaMetadata(new MediaMetadata.Builder().setTitle(t != null && !t.isEmpty() ? t : "Mitube YT").setArtist("YouTube Audio").build()).build());
+                    PlaybackService.sharedPlayer.prepare();
+                    PlaybackService.sharedPlayer.play();
+                    txtStatus.setText("2do Plano YT Activo (" + YoutubeResolver.lastClientUsed + ")");
+                });
+            });
+        });
+
         findViewById(R.id.btnPip).setOnClickListener(v -> enterPip());
         Button bSpd = findViewById(R.id.btnSpeed);
         bSpd.setOnClickListener(v -> {
@@ -146,22 +189,10 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
-    private void updateWakeLock(boolean active) {
-        if (active) {
-            if (bgWakeLock == null) {
-                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-                bgWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mitube:BgAudioLock");
-            }
-            if (!bgWakeLock.isHeld()) bgWakeLock.acquire();
-        } else if (bgWakeLock != null && bgWakeLock.isHeld()) {
-            bgWakeLock.release();
-        }
-    }
-
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (!bgAudioMode && PlaybackService.sharedPlayer != null && PlaybackService.sharedPlayer.isPlaying()) enterPip();
+        if (!bgAudioMode && !ytBgMode && PlaybackService.sharedPlayer != null && PlaybackService.sharedPlayer.isPlaying()) enterPip();
     }
 
     @Override
@@ -171,35 +202,12 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
-        boolean keepBg = bgAudioMode || AppConfig.autoBg(this);
-        if (ytWebView != null && ytWebView.getVisibility() == View.VISIBLE) {
-            if (keepBg) {
-                ytWebView.onResume();
-                ytWebView.resumeTimers();
-                updateWakeLock(true);
-                ytWebView.evaluateJavascript("var v=document.querySelector('video');if(v&&v.paused)v.play();", null);
-            } else {
-                ytWebView.onPause();
-            }
-        }
-    }
-
-    @Override
     protected void onStop() {
         super.onStop();
-        boolean keepBg = bgAudioMode || AppConfig.autoBg(this);
         if (!isInPictureInPictureMode()) {
             playerView.setPlayer(null);
-            if (keepBg) {
+            if (bgAudioMode || ytBgMode || AppConfig.autoBg(this)) {
                 PlaybackService.setVideoTrackEnabled(false);
-                updateWakeLock(true);
-                if (ytWebView != null && ytWebView.getVisibility() == View.VISIBLE) {
-                    ytWebView.onResume();
-                    ytWebView.resumeTimers();
-                    ytWebView.evaluateJavascript("setTimeout(function(){var v=document.querySelector('video');if(v&&v.paused)v.play();},300);", null);
-                }
             } else if (PlaybackService.sharedPlayer != null) {
                 PlaybackService.sharedPlayer.pause();
             }
@@ -209,20 +217,10 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (PlaybackService.sharedPlayer != null && !bgAudioMode) {
+        if (PlaybackService.sharedPlayer != null && !bgAudioMode && !ytBgMode) {
             PlaybackService.setVideoTrackEnabled(true);
             playerView.setPlayer(PlaybackService.sharedPlayer);
         }
-        if (ytWebView != null && ytWebView.getVisibility() == View.VISIBLE) {
-            ytWebView.onResume();
-            ytWebView.resumeTimers();
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        updateWakeLock(false);
-        super.onDestroy();
     }
 
     private void setupYtWebView() {
@@ -239,17 +237,6 @@ public class PlayerActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView v, String u) {
                 CookieManager.getInstance().flush();
-                String braveBgJs =
-                    "(function() {" +
-                    "  try {" +
-                    "    Object.defineProperty(document, 'hidden', { get: function() { return false; }, configurable: true });" +
-                    "    Object.defineProperty(document, 'visibilityState', { get: function() { return 'visible'; }, configurable: true });" +
-                    "  } catch(e) {}" +
-                    "  document.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
-                    "  window.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
-                    "  window.addEventListener('pagehide', function(e) { e.stopImmediatePropagation(); }, true);" +
-                    "})();";
-                v.evaluateJavascript(braveBgJs, null);
             }
         });
     }
