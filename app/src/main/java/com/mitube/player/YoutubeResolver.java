@@ -60,66 +60,6 @@ public class YoutubeResolver {
                 }
             });
             t.setDaemon(true); t.start();
-            return "http://127.0.0.1:" + port + "/stream.mp4";
-        } catch (Exception e) {
-            lastError += "\n[PROXY_ERR] " + e.getMessage();
-            return targetUrl;
-        }
-    }
-    private static volatile ServerSocket activeProxy;
-    public static String startLocalProxy(final String targetUrl, final String ua, final String cookie, final String referer) {
-        try {
-            if (activeProxy != null && !activeProxy.isClosed()) { try { activeProxy.close(); } catch (Exception ignored) {} }
-            final ServerSocket ss = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
-            activeProxy = ss;
-            int port = ss.getLocalPort();
-            Thread t = new Thread(() -> {
-                while (!ss.isClosed()) {
-                    try {
-                        final Socket client = ss.accept();
-                        new Thread(() -> {
-                            try (Socket c = client; InputStream cin = c.getInputStream(); OutputStream cout = c.getOutputStream()) {
-                                BufferedReader br = new BufferedReader(new InputStreamReader(cin, StandardCharsets.UTF_8));
-                                String line = br.readLine();
-                                if (line == null) return;
-                                String range = null; String h;
-                                while ((h = br.readLine()) != null && !h.isEmpty()) {
-                                    if (h.toLowerCase(Locale.ROOT).startsWith("range:")) range = h.substring(6).trim();
-                                }
-                                HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-                                conn.setRequestMethod("GET");
-                                conn.setRequestProperty("User-Agent", ua);
-                                if (cookie != null && !cookie.isEmpty()) conn.setRequestProperty("Cookie", cookie);
-                                if (referer != null && !referer.isEmpty()) { conn.setRequestProperty("Referer", referer); conn.setRequestProperty("Origin", "https://youtube.com"); }
-                                if (range != null) conn.setRequestProperty("Range", range);
-                                conn.setConnectTimeout(10000); conn.setReadTimeout(15000);
-                                int code = conn.getResponseCode();
-                                if (code >= 400) {
-                                    lastError += "\n[PROXY_HTTP_" + code + "] client=" + lastClientUsed;
-                                    cout.write(("HTTP/1.1 " + code + " Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                                    return;
-                                }
-                                String ct = conn.getContentType() != null ? conn.getContentType() : "video/mp4";
-                                String cr = conn.getHeaderField("Content-Range");
-                                String cl = conn.getHeaderField("Content-Length");
-                                StringBuilder respH = new StringBuilder();
-                                respH.append("HTTP/1.1 ").append(code).append(code == 206 ? " Partial Content\r\n" : " OK\r\n");
-                                respH.append("Content-Type: ").append(ct).append("\r\n");
-                                respH.append("Accept-Ranges: bytes\r\n");
-                                if (cr != null) respH.append("Content-Range: ").append(cr).append("\r\n");
-                                if (cl != null) respH.append("Content-Length: ").append(cl).append("\r\n");
-                                respH.append("Connection: close\r\n\r\n");
-                                cout.write(respH.toString().getBytes(StandardCharsets.UTF_8));
-                                InputStream uin = conn.getInputStream();
-                                byte[] buf = new byte[16384]; int n;
-                                while ((n = uin.read(buf)) != -1) cout.write(buf, 0, n);
-                                cout.flush(); uin.close(); conn.disconnect();
-                            } catch (Exception ignored) {}
-                        }).start();
-                    } catch (Exception ignored) {}
-                }
-            });
-            t.setDaemon(true); t.start();
             return new android.net.Uri.Builder().scheme("http").encodedAuthority("127.0.0.1:" + port).appendPath("stream.mp4").build().toString();
         } catch (Exception e) {
             lastError += "\n[PROXY_ERR] " + e.getMessage();
