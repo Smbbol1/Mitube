@@ -62,7 +62,7 @@ public class PlayerActivity extends AppCompatActivity {
             String tempUrl = url;
             if (url.startsWith("yt://")) {
                 String vid = url.substring(5);
-                runOnUiThread(() -> loadYoutubeEmbed(vid));
+                runOnUiThread(() -> loadYoutubeMobileWatch(vid));
                 return;
             }
             final String finalUrl = tempUrl;
@@ -233,44 +233,43 @@ public class PlayerActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView v, String u) {
                 CookieManager.getInstance().flush();
-                String keepAliveJs =
+                String braveBgJs =
                     "(function() {" +
-                    "  Object.defineProperty(document, 'hidden', { get: function() { return false; }, configurable: true });" +
-                    "  Object.defineProperty(document, 'visibilityState', { get: function() { return 'visible'; }, configurable: true });" +
+                    "  try {" +
+                    "    Object.defineProperty(document, 'hidden', { get: function() { return false; }, configurable: true });" +
+                    "    Object.defineProperty(document, 'visibilityState', { get: function() { return 'visible'; }, configurable: true });" +
+                    "  } catch(e) {}" +
                     "  document.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
                     "  window.addEventListener('visibilitychange', function(e) { e.stopImmediatePropagation(); }, true);" +
                     "  window.addEventListener('pagehide', function(e) { e.stopImmediatePropagation(); }, true);" +
+                    "  setInterval(function() {" +
+                    "    var vid = document.querySelector('video');" +
+                    "    if (vid) {" +
+                    "      if (vid.muted) vid.muted = false;" +
+                    "      if (vid.paused && !vid.ended && vid.readyState >= 2 && !window.__userPaused) {" +
+                    "        vid.play().catch(function(){});" +
+                    "      }" +
+                    "    }" +
+                    "  }, 800);" +
                     "})();";
-                v.evaluateJavascript(keepAliveJs, null);
+                v.evaluateJavascript(braveBgJs, null);
             }
         });
     }
 
-    private void loadYoutubeEmbed(String vid) {
+    private void loadYoutubeMobileWatch(String vid) {
         if (PlaybackService.sharedPlayer != null) PlaybackService.sharedPlayer.pause();
         playerView.setVisibility(View.GONE);
         ytWebView.setVisibility(View.VISIBLE);
 
-        String baseUrl = new Uri.Builder().scheme("https").authority("www." + "youtube.com").build().toString();
-        String embedUrl = new Uri.Builder().scheme("https").authority("www." + "youtube.com")
-            .appendPath("embed").appendPath(vid)
-            .appendQueryParameter("autoplay", "1")
-            .appendQueryParameter("playsinline", "1")
-            .appendQueryParameter("rel", "0")
-            .appendQueryParameter("enablejsapi", "1")
+        String watchUrl = new Uri.Builder()
+            .scheme("https")
+            .authority("m." + "youtube.com")
+            .appendPath("watch")
+            .appendQueryParameter("v", vid)
             .build().toString();
 
-        String html = "<!DOCTYPE html><html><head>" +
-            "<meta name='viewport' content='width=device-width,initial-scale=1.0'>" +
-            "<meta name='referrer' content='strict-origin-when-cross-origin'>" +
-            "<style>*{margin:0;padding:0;background:#000;}html,body,iframe{width:100%;height:100%;border:0;}</style>" +
-            "</head><body>" +
-            "<iframe src='" + embedUrl + "' " +
-            "referrerpolicy='strict-origin-when-cross-origin' " +
-            "allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen></iframe>" +
-            "</body></html>";
-
-        ytWebView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", baseUrl);
+        ytWebView.loadUrl(watchUrl);
         txtStatus.setText(bgAudioMode ? "Segundo Plano Web Activo" : "Reproductor YouTube Web");
     }
 }
